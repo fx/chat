@@ -171,4 +171,4 @@ cell grid draws it is owned by [layout](./layout.md).
 | Date | Change | Document |
 |------|--------|----------|
 | 2026-12-13 | Initial spec created (planned): line layer extracted from the ink-renderer spec; injectable segmentation, dependency-free default width, no runtime globals at load; scroll model and open-state store shared by renderers | [0050-chat-lines](../../changes/0050-chat-lines.md) |
-| 2026-12-13 | Implemented: `packages/lines` published as `@fx-/chat-lines`; the line layer leaves `@fx-/chat-ink` | [0050-chat-lines](../../changes/0050-chat-lines.md) |
+| 2026-12-13 | Implemented in `packages/lines`, published as `@fx-/chat-lines` in lockstep with the next release; the line layer leaves `@fx-/chat-ink` | [0050-chat-lines](../../changes/0050-chat-lines.md) |
