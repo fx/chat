@@ -99,7 +99,10 @@ Related specs:
 - Each published library MUST live under its own directory in `packages/`: `packages/core/`
   (`@fx-/chat-core`, see [chat-core](../chat-core/)), `packages/chat/` (`@fx-/chat`, the React-DOM
   renderers), `packages/agent/` (`@fx-/chat-agent`, see [chat-agent](../chat-agent/)),
-  `packages/ink/` (`@fx-/chat-ink`, see [ink-renderer](../ink-renderer/)), and `packages/shadcn/`
+  `packages/lines/` (`@fx-/chat-lines`, the renderer-neutral line layout, see
+  [chat-lines](../chat-lines/)), `packages/ink/` (`@fx-/chat-ink`, see
+  [ink-renderer](../ink-renderer/)), `packages/tx/` (`@fx-/chat-tx`, tx 3 screen nodes, see
+  [tx-renderer](../tx-renderer/)), and `packages/shadcn/`
   (`@fx-/chat-shadcn`, an optional shadcn/ui host layer for `@fx-/chat`: registry, `classNames`
   theme and design tokens). `@fx-/chat-shadcn` is a consumer of `@fx-/chat`'s public exports, like
   an app; the design-system rules above bind `@fx-/chat`, `@fx-/chat-core` and `@fx-/chat-agent`,
@@ -139,6 +142,9 @@ Related specs:
   npm trusted publishing (OIDC, with provenance) — no npm token is stored in the repository.
 - A published package MUST NOT carry the `workspace:` protocol: internal dependencies MUST be pinned
   to the released version in the published `package.json`.
+- `@fx-/chat-tx` is the one package published as a self-contained bundle: its single module carries
+  the `@fx-/chat-core` and `@fx-/chat-lines` code of the same release, and its `package.json` lists
+  no dependencies (see [tx-renderer § Package Boundary](../tx-renderer/index.md#package-boundary)).
 - The same release MUST attach the Android reference app's signed release APK
   (`fx-chat-<version>.apk`, built from the release tag) to the GitHub release. release-please MUST
   keep the app's version (`tauri.conf.json`, `Cargo.toml`, `Cargo.lock`) on the release version.
@@ -179,14 +185,19 @@ Related specs:
 
 ```
 @fx-/chat-core (packages/core)  pure model, transcript logic, completion contract, DOM-free hooks
-        ▲            ▲                    ▲
-@fx-/chat (DOM)     @fx-/chat-ink (terminal)   @fx-/chat-agent (OpenAI-compatible runs, tools)
-        ▲                  ▲                        ▲
-@fx-/chat-shadcn            │                        │
- (packages/shadcn,         │                        │
-  optional shadcn/ui look) │                        │
-        ▲                  ▲                        ▲
+   ▲              ▲                                                  ▲
+   │       @fx-/chat-lines (packages/lines, cell-grid line layout)   │
+   │           ▲                  ▲                                  │
+@fx-/chat     @fx-/chat-ink       @fx-/chat-tx                       @fx-/chat-agent
+ (DOM)         (terminal, Ink)     (tx 3 screen nodes,                (OpenAI-compatible
+   ▲               ▲               self-contained bundle)            runs, tools)
+@fx-/chat-shadcn   │                                                 ▲
+ (packages/shadcn, │                                                 │
+  optional         │                                                 │
+  shadcn/ui look)  │                                                 │
+   ▲               ▲                                                 ▲
    apps/mobile (Tauri v2 Android)   apps/tui (`tx chat` plugin) — both use the agent
+   (a tx 3 plugin vendors @fx-/chat-tx's module; none lives in this repository)
 
 Inside @fx-/chat (modules marked * now live in @fx-/chat-core and are re-exported):
 @fx-/chat (packages/chat)
@@ -206,8 +217,8 @@ demos/ (one static app; design system switchable in place / side-by-side)  → d
     └── headless  the package's own unstyled defaults
 ```
 
-Layering rule: `@fx-/chat-core` depends on nothing in this repository; renderers and the agent
-depend on core; apps depend on public packages only. Within `@fx-/chat`: `model` depends on nothing; `registry` depends on `model`; `render` and
+Layering rule: `@fx-/chat-core` depends on nothing in this repository; `@fx-/chat-lines` depends on
+core only; renderers and the agent depend on core (the cell-grid renderers also on lines); apps depend on public packages only. Within `@fx-/chat`: `model` depends on nothing; `registry` depends on `model`; `render` and
 `input` depend on `model` + `registry`; demos depend on the public package only. No layer
 may import a host application module.
 
@@ -299,3 +310,5 @@ not in the rule.
 | 2026-10-12 | The terminal app leaves the workspace and installs the published libraries, so `tx marketplace add` works from a clone | [0048-tx-plugin-install](../../changes/0048-tx-plugin-install.md) |
 | 2026-10-12 | Libraries move to the `@fx-` npm scope and are released to npm in lockstep by release-please (trusted publishing); GitHub Packages publishing removed | [0047-npm-publishing](../../changes/0047-npm-publishing.md) |
 | 2026-10-12 | The Android app's signed release APK is attached to every GitHub release; release-please versions the app | [0049-android-release-apk](../../changes/0049-android-release-apk.md) |
+| 2026-12-13 | `@fx-/chat-lines` (`packages/lines`) planned: the line layer leaves `@fx-/chat-ink` | [0050-chat-lines](../../changes/0050-chat-lines.md) |
+| 2026-12-13 | `@fx-/chat-tx` (`packages/tx`) planned: tx 3 screen nodes, published as a self-contained bundle | [0051-chat-tx](../../changes/0051-chat-tx.md) |
