@@ -53,8 +53,8 @@ spec. The [ink-renderer spec](../specs/ink-renderer/) owns what `@fx-/chat-ink` 
 Those are this change's acceptance criteria. What implementing them requires of this change:
 
 - **No behavior change in `@fx-/chat-ink`.** Every name `@fx-/chat-ink` exports today MUST still be
-  exported, with the same signature and defaults; the Ink renderer's output for every existing
-  test fixture MUST be unchanged. A test MUST pin `@fx-/chat-ink`'s runtime export names, recorded
+  exported, with the same signature (an added optional parameter aside) and defaults; the Ink
+  renderer's output for every existing test fixture MUST be unchanged. A test MUST pin `@fx-/chat-ink`'s runtime export names, recorded
   before any code moves.
 - **No behavior change in `apps/tui`.** It keeps importing only `@fx-/chat-core`, `@fx-/chat-agent`
   and `@fx-/chat-ink`; `@fx-/chat-lines` reaches it as a dependency of the published `@fx-/chat-ink`.
@@ -129,6 +129,17 @@ default argument was the string-width measure (`truncate`, `hardSplit`, `wrapTex
   to chat-lines for the rest.
   - **Why**: one owner per rule, and the owner is the package that implements it. Images stay in the
     ink-renderer spec because only a terminal provider draws them.
+- **ASCII shortcut only for widths that declare it.** Today's caching measure returns string length
+  for printable ASCII whatever width it wraps, which is wrong for an injected width that counts ASCII
+  otherwise. The caching measure gains an optional declaration that the wrapped width measures
+  printable ASCII as one cell per character; chat-lines' default width and chat-ink's `string-width`
+  wrapper declare it, so Ink keeps its fast path. A host that passes its own width without the
+  declaration gets the same results as today whenever its width counts ASCII as one cell, and only
+  loses the shortcut.
+  - **Why**: "returns exactly what the wrapped width returns" has to hold for every width; the
+    declaration is an added optional argument, so no existing call changes.
+  - **Alternatives considered**: probing the width with a sample string (a probe proves nothing about
+    other characters); dropping the shortcut (Ink measures every visible row on every frame).
 - **Names kept.** `terminalMarkdown`, `ROW_PATH`, `NOTHING_OPEN` and the rest keep their names in
   chat-lines even where "terminal" now means "cell grid".
   - **Why**: ink re-exports them under the same names; two names for one function would be noise.
@@ -154,7 +165,8 @@ default argument was the string-width measure (`truncate`, `hardSplit`, `wrapTex
         and glyph sets, scroll helpers; add the open-state store; move their tests
   - [ ] Injectable segmentation on the measure; lazily resolved default segmenter with the built-in
         fallback; dependency-free default width with its wide table; agreement tests against
-        `Intl.Segmenter` and `string-width` on the fixture corpus
+        `Intl.Segmenter` and `string-width` on the fixture corpus; the ASCII declaration on the
+        caching measure and the injected-width scenario
   - [ ] Load-time test of the built entry with `Intl` removed and globals frozen
   - [ ] `@fx-/chat-ink` depends on `@fx-/chat-lines`, re-exports every moved name, keeps
         `string-width` defaults through wrappers and `Ink…` type aliases; `useOpenState` uses the store

@@ -75,8 +75,17 @@ cell grid draws it is owned by [layout](./layout.md).
   VS16, ZWJ sequences, flags, keycaps, skin-tone sequences); 1 otherwise, East Asian Ambiguous
   included. It MUST agree with `string-width` (the measure Ink lays out by) on the fixture corpus.
 - A caching measure MUST measure each distinct grapheme cluster once (bounded, starting over when
-  full), with printable ASCII on a fast path, and return exactly what the width it wraps returns
-  summed over clusters.
+  full) and return exactly what the width it wraps returns summed over clusters. Printable ASCII MAY
+  skip the width (one cell per character) only when the wrapped width is the built-in default or
+  its caller declares that it measures printable ASCII as one cell per character; for any other
+  width, ASCII goes through the width like all other text. Text containing an ESC or CSI character
+  goes to the width whole, since stripping a sequence spans clusters.
+
+#### Scenario: An injected width is honoured for ASCII
+
+- **GIVEN** a width that counts every character as two cells, with no ASCII declaration
+- **WHEN** a caching measure over it measures `abc`
+- **THEN** the result is 6.
 
 #### Scenario: Fallback agrees with the runtime
 
