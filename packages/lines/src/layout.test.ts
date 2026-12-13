@@ -1,7 +1,6 @@
 // @vitest-environment node
 import type { ChatMessage, ContentBlock, CustomBlock, RenderableMessage } from '@fx-/chat-core'
 import { describe, expect, it } from 'vitest'
-import { asciiGlyphs, plainGlyphs, plainTheme } from '../theme'
 import { compactFrame, threadedFrame } from './frames'
 import {
   type LayoutContext,
@@ -17,6 +16,8 @@ import {
 } from './layout'
 import { defaultMeasure } from './measure'
 import { type Line, lineText } from './model'
+import { plainTheme } from './test-helpers'
+import { asciiGlyphs, plainGlyphs } from './theme'
 import { createLayoutCache, layoutSignature, layoutTranscript } from './transcript'
 
 const ctx = (extra: Partial<LayoutContext> = {}): LayoutContext => ({
@@ -418,33 +419,6 @@ describe('transcript cache keys', () => {
     cache.get(done, ctx({ hints: { close: 'Esc' }, accentFor: () => 'danger' }))
     cache.get(done, ctx({ hints: { close: 'Esc' }, accentFor: () => 'danger' }))
     expect(cache.misses).toBe(1)
-  })
-})
-
-describe('copy scenario', () => {
-  it('copies a threaded answer with code and a table without decoration', async () => {
-    const { copyText } = await import('./mouse')
-    const { terminalMarkdown } = await import('./markdown')
-    const source =
-      'Intro text.\n\n```py\ndef f():\n    return 1\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |'
-    const message: ChatMessage = {
-      id: 'm',
-      role: 'assistant',
-      blocks: [{ type: 'text', id: 't', text: source }],
-      metrics: { durationMs: 1200 },
-    }
-    const { lines } = layoutTranscript(
-      [message],
-      ctx({ frame: threadedFrame, markdown: terminalMarkdown }),
-    )
-    const copied = copyText(
-      lines,
-      { line: 0, col: 0 },
-      { line: lines.length - 1, col: 99 },
-      defaultMeasure,
-    )
-    expect(copied).toBe('Intro text.\n\ndef f():\n    return 1\n\na\tb\n1\t2')
-    expect(copied).not.toMatch(/[│─┼╰]/)
   })
 })
 

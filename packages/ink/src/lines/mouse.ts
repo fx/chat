@@ -1,4 +1,5 @@
 import { Buffer } from 'node:buffer'
+import type { Line, Span } from '@fx-/chat-lines'
 /**
  * Mouse support for the line viewport: SGR mouse reports, the reporting
  * lifecycle, mapping screen cells to lines, selection highlight and copy
@@ -8,7 +9,6 @@ import type { DOMElement } from 'ink'
 import { React, ink } from '../runtime'
 import type { InkAppearance } from '../theme'
 import { type Measure, graphemes } from './measure'
-import type { Line, Span } from './model'
 
 const ESC = String.fromCharCode(27)
 
@@ -129,7 +129,7 @@ function cells(line: Line, measure: Measure): Cell[] {
   const out: Cell[] = []
   let at = 0
   for (const s of line.spans) {
-    for (const g of graphemes(s.text)) {
+    for (const g of graphemes(s.text, measure)) {
       const width = measure(g)
       out.push({ text: g, start: at, width, span: s })
       at += width

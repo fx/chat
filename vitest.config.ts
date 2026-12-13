@@ -22,6 +22,7 @@ export default defineConfig({
       reporter: ['text', 'text-summary'],
       include: [
         'packages/core/src/**',
+        'packages/lines/src/**',
         'packages/chat/src/**',
         'packages/agent/src/**',
         'packages/ink/src/**',

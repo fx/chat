@@ -147,3 +147,4 @@ projection of it.
 | 2026-10-11 | One spinner for every live row; tool headline in the live phase; monochrome default glyphs and opt-in `emojiGlyphs` | [0034-activity-layout](../../changes/0034-activity-layout.md) |
 | 2026-10-11 | `TerminalMarkdown` element for the inline markdown slot; inline character references | [0035-terminal-markdown-element](../../changes/0035-terminal-markdown-element.md) |
 | 2026-12-13 | Line layer (line model, layout, frames, markdown layout, measure, theme roles, glyph sets, content cleaning, scroll model) moves to `@fx-/chat-lines` and its spec (planned); the package depends on it and re-exports it unchanged | [0050-chat-lines](../../changes/0050-chat-lines.md) |
+| 2026-12-13 | Implemented: the line layer lives in `@fx-/chat-lines`; the string-width measuring defaults and the `Ink…` theme type names stay here as wrappers and aliases | [0050-chat-lines](../../changes/0050-chat-lines.md) |

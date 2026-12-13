@@ -1,17 +1,17 @@
-/**
- * Images in the line viewport. How an image is drawn is injected: an image
- * provider answers per source and cell box with a state, and `ready` images
- * are rows of text (e.g. kitty Unicode placeholders) the viewport lays out,
- * scrolls and clips like any other line. Without a provider, or when it
- * declines, only a caption is drawn.
- */
-import { stripControls } from '../sanitize'
-import type { InkGlyphs } from '../theme'
 import type { LineDraft } from './layout'
 import { describeSource } from './markdown/inline'
 import { wrapSpans } from './markdown/wrap'
 import type { Measure } from './measure'
 import { type Span, span } from './model'
+/**
+ * Images in laid-out lines. How an image is drawn is injected: an image
+ * provider answers per source and cell box with a state, and `ready` images
+ * are rows of text (e.g. kitty Unicode placeholders) a renderer lays out,
+ * scrolls and clips like any other line. Without a provider, or when it
+ * declines, only a caption is drawn.
+ */
+import { stripControls } from './sanitize'
+import type { Glyphs } from './theme'
 
 /** A cell box: columns × rows. */
 export interface CellBox {
@@ -49,7 +49,7 @@ export interface ImageLayoutOptions {
   expanded: boolean
   /** Rows an expanded image may take. */
   maxHeight: number
-  glyphs: InkGlyphs
+  glyphs: Glyphs
   measure: Measure
 }
 

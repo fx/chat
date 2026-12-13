@@ -16,6 +16,7 @@ conversation can render through any design system with no change to the package.
 
 ```
 packages/core/   @fx-/chat-core — renderer-agnostic model, transcript logic, DOM-free hooks
+packages/lines/  @fx-/chat-lines — renderer-neutral line layout for cell grids (terminal and tx)
 packages/chat/   @fx-/chat — the published React-DOM renderers (re-exports core)
 packages/agent/  @fx-/chat-agent — UI-free OpenAI-compatible agent runtime, built-in tools, conversation controller (optional)
 packages/ink/    @fx-/chat-ink — terminal (Ink) renderer

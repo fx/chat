@@ -10,7 +10,7 @@ nothing touches `Intl` (or anything else a plain QuickJS isolate lacks) at load,
 renderer can run the same layout inside tx 3's plugin isolate.
 
 **Spec:** [chat-lines](../specs/chat-lines/), [ink-renderer](../specs/ink-renderer/), [architecture](../specs/architecture/)
-**Status:** draft
+**Status:** complete
 **Depends On:** 0028, 0029, 0047
 
 ## Motivation
@@ -155,23 +155,23 @@ default argument was the string-width measure (`truncate`, `hardSplit`, `wrapTex
 
 ## Tasks
 
-- [ ] Extract `@fx-/chat-lines` (one PR)
-  - [ ] Pin `@fx-/chat-ink`'s runtime export names in a test, before moving anything
-  - [ ] Scaffold `packages/lines` (`package.json` with `@fx-/chat-core` as its only dependency,
+- [x] Extract `@fx-/chat-lines` (one PR)
+  - [x] Pin `@fx-/chat-ink`'s runtime export names in a test, before moving anything
+  - [x] Scaffold `packages/lines` (`package.json` with `@fx-/chat-core` as its only dependency,
         `publishConfig` public with provenance, `tsdown.config.ts`, `tsconfig.json`); add it to the
         root `tsconfig.json` references, the root `build` script (after core, before ink) and the
         coverage include list
-  - [ ] Move model, layout, frames, transcript, markdown, images layout, measure, sanitize, theme types
+  - [x] Move model, layout, frames, transcript, markdown, images layout, measure, sanitize, theme types
         and glyph sets, scroll helpers; add the open-state store; move their tests
-  - [ ] Injectable segmentation on the measure; lazily resolved default segmenter with the built-in
+  - [x] Injectable segmentation on the measure; lazily resolved default segmenter with the built-in
         fallback; dependency-free default width with its wide table; agreement tests against
         `Intl.Segmenter` and `string-width` on the fixture corpus; the ASCII declaration on the
         caching measure and the injected-width scenario
-  - [ ] Load-time test of the built entry with `Intl` removed and globals frozen
-  - [ ] `@fx-/chat-ink` depends on `@fx-/chat-lines`, re-exports every moved name, keeps
+  - [x] Load-time test of the built entry with `Intl` removed and globals frozen
+  - [x] `@fx-/chat-ink` depends on `@fx-/chat-lines`, re-exports every moved name, keeps
         `string-width` defaults through wrappers and `Ink…` type aliases; `useOpenState` uses the store
-  - [ ] Release wiring: release-please `extra-files` entry, publish order in `release.yml`
-  - [ ] Specs: chat-lines spec and ink-renderer split as written here; mark chat-lines' status
+  - [x] Release wiring: release-please `extra-files` entry, publish order in `release.yml`
+  - [x] Specs: chat-lines spec and ink-renderer split as written here; mark chat-lines' status
         paragraph done; README package list
 - [ ] Maintainer: bootstrap `@fx-/chat-lines` on npm (manual `0.0.0` publish, trusted publisher)
       before merging the release pull request that first contains this change

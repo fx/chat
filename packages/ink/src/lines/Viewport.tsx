@@ -9,6 +9,33 @@ import {
   type ToolCallBlock,
   toolResultText,
 } from '@fx-/chat-core'
+import {
+  type BlockLayoutContext,
+  type FooterHints,
+  type Geometry,
+  type ImageProvider,
+  type ImageState,
+  type LayoutCache,
+  type LayoutContext,
+  type Line,
+  type LineDraft,
+  type MarkdownLayout,
+  type MessageFrame,
+  type OpenState,
+  ROW_PATH,
+  type Scroll,
+  compactFrame,
+  createLayoutCache,
+  createOpenStore,
+  firstLine,
+  layoutImage,
+  layoutTranscript,
+  pageBy,
+  scrollBy,
+  scrollEnd,
+  scrollHome,
+  terminalMarkdown,
+} from '@fx-/chat-lines'
 /**
  * The fullscreen transcript: exactly `height` rows of laid-out lines, either
  * following new output or pinned to a top line. Any message may be redrawn
@@ -22,21 +49,7 @@ import { React, hooks, ink } from '../runtime'
 import { createKeyReportReader, isTerminalReport } from '../terminal'
 import type { InkAppearance, InkThemeRole } from '../theme'
 import { Lines } from './Lines'
-import { compactFrame } from './frames'
-import { type ImageProvider, type ImageState, layoutImage } from './images'
-import {
-  type BlockLayoutContext,
-  type FooterHints,
-  type LayoutContext,
-  type LineDraft,
-  type MarkdownLayout,
-  type MessageFrame,
-  type OpenState,
-  ROW_PATH,
-} from './layout'
-import { terminalMarkdown } from './markdown'
 import { type Measure, defaultMeasure } from './measure'
-import type { Line } from './model'
 import {
   type MouseEvent,
   type Point,
@@ -50,39 +63,9 @@ import {
   useMouseReporting,
   useTerminalData,
 } from './mouse'
-import { type LayoutCache, createLayoutCache, layoutTranscript } from './transcript'
 
-/** Follow the bottom, or stay pinned to a top line. */
-export type Scroll = { follow: true } | { follow: false; top: number }
-
-/** The viewport's geometry: total lines, the first visible one, rows, and lines below. */
-export interface Geometry {
-  total: number
-  first: number
-  rows: number
-  below: number
-}
-
-export const scrollHome: Scroll = { follow: false, top: 0 }
-export const scrollEnd: Scroll = { follow: true }
-
-/** The window's first line for a scroll state. */
-export function firstLine(scroll: Scroll, total: number, rows: number): number {
-  const last = Math.max(0, total - rows)
-  return scroll.follow ? last : Math.max(0, Math.min(scroll.top, last))
-}
-
-/** Scroll by `delta` lines, clamped; reaching the bottom returns to follow. */
-export function scrollBy(scroll: Scroll, delta: number, g: Geometry): Scroll {
-  const last = Math.max(0, g.total - g.rows)
-  const top = Math.max(0, Math.min(firstLine(scroll, g.total, g.rows) + delta, last))
-  return top >= last ? scrollEnd : { follow: false, top }
-}
-
-/** Scroll by pages; a page keeps two lines of context. */
-export function pageBy(scroll: Scroll, pages: number, g: Geometry): Scroll {
-  return scrollBy(scroll, pages * Math.max(1, g.rows - 2), g)
-}
+export type { Geometry, Scroll }
+export { firstLine, pageBy, scrollBy, scrollEnd, scrollHome }
 
 const NEXT_DETAIL: Record<DetailLevel, DetailLevel> = {
   collapsed: 'details',
@@ -170,24 +153,16 @@ export interface ViewportMouse {
   onOpenUrl?: (url: string) => void
 }
 
-/** Uncontrolled open state: a version plus the set of open `blockId␟path` keys. */
+/** Uncontrolled open state, kept in a chat-lines open-state store. */
 export function useOpenState(): [OpenState, (blockId: string, path: string) => void] {
-  const [state, setState] = React.useState<{ version: number; open: Set<string> }>({
-    version: 0,
-    open: new Set(),
-  })
-  const toggle = React.useCallback((blockId: string, path: string) => {
-    setState((current) => {
-      const open = new Set(current.open)
-      const key = `${blockId}␟${path}`
-      if (open.has(key)) open.delete(key)
-      else open.add(key)
-      return { version: current.version + 1, open }
-    })
-  }, [])
-  const opened = React.useMemo<OpenState>(
-    () => ({ version: state.version, isOpen: (b, p) => state.open.has(`${b}␟${p}`) }),
-    [state],
+  const [store] = React.useState(createOpenStore)
+  const [opened, setOpened] = React.useState<OpenState>(store.snapshot)
+  const toggle = React.useCallback(
+    (blockId: string, path: string) => {
+      store.toggle(blockId, path)
+      setOpened(store.snapshot())
+    },
+    [store],
   )
   return [opened, toggle]
 }

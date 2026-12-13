@@ -1,11 +1,20 @@
 // @vitest-environment node
+import type { ChatMessage } from '@fx-/chat-core'
+import {
+  type LayoutContext,
+  type Line,
+  NOTHING_OPEN,
+  layoutTranscript,
+  span,
+  terminalMarkdown,
+  threadedFrame,
+} from '@fx-/chat-lines'
 import { Box, type DOMElement, Text } from 'ink'
 import { cleanup, render } from 'ink-testing-library'
 import { act, useRef, useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { plainTheme } from '../theme'
+import { plainGlyphs, plainTheme } from '../theme'
 import { defaultMeasure } from './measure'
-import { type Line, span } from './model'
 import {
   MOUSE_OFF,
   MOUSE_ON,
@@ -276,5 +285,44 @@ describe('terminal hooks', () => {
     expect(write).toHaveBeenLastCalledWith(MOUSE_OFF)
     view = render(<Probe active={false} />)
     view.unmount()
+  })
+})
+
+const copyCtx: LayoutContext = {
+  width: 60,
+  detail: 'collapsed',
+  placement: 'inline',
+  liveTail: 3,
+  isActive: () => false,
+  now: 20_000,
+  opened: NOTHING_OPEN,
+  markdown: terminalMarkdown,
+  glyphs: plainGlyphs,
+  theme: plainTheme,
+  hints: {},
+  liveFooter: true,
+  frame: threadedFrame,
+  measure: defaultMeasure,
+}
+
+describe('copy scenario', () => {
+  it('copies a threaded answer with code and a table without decoration', () => {
+    const source =
+      'Intro text.\n\n```py\ndef f():\n    return 1\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |'
+    const message: ChatMessage = {
+      id: 'm',
+      role: 'assistant',
+      blocks: [{ type: 'text', id: 't', text: source }],
+      metrics: { durationMs: 1200 },
+    }
+    const { lines } = layoutTranscript([message], copyCtx)
+    const copied = copyText(
+      lines,
+      { line: 0, col: 0 },
+      { line: lines.length - 1, col: 99 },
+      defaultMeasure,
+    )
+    expect(copied).toBe('Intro text.\n\ndef f():\n    return 1\n\na\tb\n1\t2')
+    expect(copied).not.toMatch(/[│─┼╰]/)
   })
 })
