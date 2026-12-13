@@ -1,5 +1,5 @@
 /**
- * Message layout into lines (see the ink-renderer layout spec). Pure: a
+ * Message layout into lines (see the chat-lines layout spec). Pure: a
  * function of the message, a layout context and the next message. Structure
  * comes from core's render plan; every glyph, role and hint is injected.
  */
@@ -33,10 +33,10 @@ import {
   toolResultText,
 } from '@fx-/chat-core'
 import { layoutJson, looksLikeJson, parseLooseJson } from '@fx-/chat-core/json'
-import { stripControls, stripControlsDeep } from '../sanitize'
-import type { InkAppearance, InkGlyphs, InkTheme, InkThemeRole } from '../theme'
 import { type Measure, truncate, wrapLines } from './measure'
 import { type Line, type LineTarget, type Span, span } from './model'
+import { stripControls, stripControlsDeep } from './sanitize'
+import type { Appearance, Glyphs, Theme, ThemeRole } from './theme'
 
 /** A line before its owner is assigned. */
 export type LineDraft = Omit<Line, 'owner'> & { owner?: Line['owner'] }
@@ -71,7 +71,7 @@ export type MarkdownLayout = (
   options: {
     streaming?: boolean
     measure: Measure
-    glyphs: InkGlyphs
+    glyphs: Glyphs
     /** Lays out a line that is only an image, when the host draws images. */
     image?: LayoutContext['image']
   },
@@ -102,14 +102,14 @@ export interface LayoutContext {
   now: number
   opened: OpenState
   markdown: MarkdownLayout
-  glyphs: InkGlyphs
-  theme: InkTheme
+  glyphs: Glyphs
+  theme: Theme
   hints: FooterHints
   /** Footer on a live message (default true in the viewport). */
   liveFooter: boolean
   blockLayouts?: Record<string, (block: CustomBlock, ctx: BlockLayoutContext) => LineDraft[]>
   frame: MessageFrame
-  accentFor?: ((message: RenderableMessage) => InkThemeRole | InkAppearance) | undefined
+  accentFor?: ((message: RenderableMessage) => ThemeRole | Appearance) | undefined
   measure: Measure
   /** Lays out a block image line, when the host draws images. */
   image?: ((src: string, alt: string, width: number) => LineDraft[] | undefined) | undefined
@@ -140,7 +140,7 @@ export interface FrameInput {
   nextShows: boolean
   live: boolean
   /** The message's accent as an explicit appearance. */
-  accent: InkAppearance
+  accent: Appearance
   ctx: LayoutContext
 }
 
@@ -162,7 +162,7 @@ const width = (spans: Span[], measure: Measure) =>
 export function resolveAccent(
   message: RenderableMessage,
   ctx: Pick<LayoutContext, 'accentFor' | 'theme'>,
-): InkAppearance {
+): Appearance {
   const accent = ctx.accentFor?.(message) ?? 'assistant'
   return typeof accent === 'string' ? ctx.theme[accent] : accent
 }
@@ -284,7 +284,7 @@ function toolGlyph(tool: ToolCallBlock, live: boolean, ctx: LayoutContext): Span
   return live ? span(spinnerFrame(ctx), { role: 'marker' }) : span(g.toolIdle, { role: 'caution' })
 }
 
-const APPROVAL: Record<string, [string, InkThemeRole] | undefined> = {
+const APPROVAL: Record<string, [string, ThemeRole] | undefined> = {
   denied: ['· denied', 'danger'],
   unavailable: ['· refused', 'danger'],
   pending: ['· awaiting approval', 'caution'],

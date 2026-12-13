@@ -1,5 +1,6 @@
 // @vitest-environment node
 import type { ChatMessage, LivePhase } from '@fx-/chat-core'
+import { span, threadedFrame } from '@fx-/chat-lines'
 import { renderToString } from 'ink'
 import { cleanup, render } from 'ink-testing-library'
 import { act } from 'react'
@@ -10,17 +11,7 @@ import { asciiGlyphs } from '../theme'
 import { plainTheme } from '../theme'
 import { Lines, spanProps, splitRuns } from './Lines'
 import { EmptyState, PendingRows, StatusLine } from './Status'
-import {
-  type Geometry,
-  TranscriptViewport,
-  firstLine,
-  pageBy,
-  scrollBy,
-  scrollEnd,
-  scrollHome,
-} from './Viewport'
-import { threadedFrame } from './frames'
-import { span } from './model'
+import { TranscriptViewport, scrollEnd, scrollHome } from './Viewport'
 
 const actEnv = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 beforeEach(() => {
@@ -43,16 +34,8 @@ const many = (n: number): ChatMessage[] =>
     blocks: [{ type: 'text', id: `t${i}`, text: `line ${i}` }],
   }))
 
-describe('scroll helpers', () => {
-  const g: Geometry = { total: 100, first: 90, rows: 10, below: 0 }
-  it('clamps, pages with context, and returns to follow at the bottom', () => {
-    expect(firstLine(scrollEnd, 100, 10)).toBe(90)
-    expect(firstLine({ follow: false, top: 500 }, 100, 10)).toBe(90)
-    expect(firstLine({ follow: false, top: -5 }, 100, 10)).toBe(0)
-    expect(scrollBy(scrollEnd, -3, g)).toEqual({ follow: false, top: 87 })
-    expect(scrollBy({ follow: false, top: 88 }, 5, g)).toEqual(scrollEnd)
-    expect(pageBy(scrollEnd, -1, g)).toEqual({ follow: false, top: 82 })
-    expect(pageBy(scrollHome, 1, { ...g, rows: 1 })).toEqual({ follow: false, top: 1 })
+describe('terminal reports', () => {
+  it('recognises mouse and window reports', () => {
     expect(isTerminalReport('\u001b[<0;10;5M')).toBe(true)
     expect(isTerminalReport('[6;18;9t')).toBe(true)
     expect(isTerminalReport('a')).toBe(false)

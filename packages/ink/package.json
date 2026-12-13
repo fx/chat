@@ -28,6 +28,7 @@
   },
   "dependencies": {
     "@fx-/chat-core": "workspace:*",
+    "@fx-/chat-lines": "workspace:*",
     "string-width": "8.3.0"
   },
   "peerDependencies": {

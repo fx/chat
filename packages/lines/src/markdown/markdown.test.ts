@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { asciiGlyphs, plainGlyphs } from '../../theme'
 import type { LineDraft } from '../layout'
 import { defaultMeasure } from '../measure'
 import type { Span } from '../model'
+import { asciiGlyphs, plainGlyphs } from '../theme'
 import {
   alignments,
   chunks,

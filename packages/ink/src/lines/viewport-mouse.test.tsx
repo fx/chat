@@ -1,5 +1,6 @@
 // @vitest-environment node
 import type { ChatMessage, DetailLevel } from '@fx-/chat-core'
+import type { ImageProvider, ImageState } from '@fx-/chat-lines'
 import { cleanup, render } from 'ink-testing-library'
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,7 +11,6 @@ import {
   type ViewportMouse,
   scrollEnd,
 } from './Viewport'
-import type { ImageProvider, ImageState } from './images'
 import { osc52 } from './mouse'
 
 const actEnv = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }

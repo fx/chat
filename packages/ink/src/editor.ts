@@ -241,7 +241,7 @@ export function visualRows(
     let cells = 0
     if (width !== undefined) {
       let at = offset
-      for (const g of graphemes(line)) {
+      for (const g of graphemes(line, measure)) {
         const w = measure(g)
         if (cells + w > Math.max(1, width) && at > start) {
           rows.push({ start, end: at, soft: true })
@@ -284,7 +284,7 @@ export function moveVisual(
   const column = measure(state.value.slice(row.start, at))
   let caret = target.start
   let cells = 0
-  for (const g of graphemes(state.value.slice(target.start, target.end))) {
+  for (const g of graphemes(state.value.slice(target.start, target.end), measure)) {
     const w = measure(g)
     if (cells + w > column) break
     // A soft row's end is the next row's start, so stop before its last grapheme.

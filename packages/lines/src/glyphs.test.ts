@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { defaultMeasure } from './lines/measure'
-import { type InkGlyphs, asciiGlyphs, emojiGlyphs, plainGlyphs } from './theme'
+import { defaultMeasure } from './measure'
+import { type Glyphs, asciiGlyphs, emojiGlyphs, plainGlyphs } from './theme'
 
-const chars = (glyphs: InkGlyphs) =>
+const chars = (glyphs: Glyphs) =>
   Object.entries(glyphs).flatMap(([key, value]) =>
     [value].flat().flatMap((text: string) => [...text].map((char) => ({ key, char }))),
   )

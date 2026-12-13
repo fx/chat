@@ -1,13 +1,13 @@
+import type { LineDraft } from '../layout'
+import type { Measure } from '../measure'
+import { type Span, span } from '../model'
 /**
  * GFM tables: rows split on unescaped pipes, columns fitted to the width
  * (natural widths when they fit, else a fair share for the wide ones), cells
  * wrapped in their column. When even the minimum widths do not fit, each row
  * renders as `header: value` lines.
  */
-import type { InkGlyphs } from '../../theme'
-import type { LineDraft } from '../layout'
-import type { Measure } from '../measure'
-import { type Span, span } from '../model'
+import type { Glyphs } from '../theme'
 import { mergeSpans, parseInline } from './inline'
 import { wrapSpans } from './wrap'
 
@@ -109,7 +109,7 @@ function trimEnd(spans: Span[]): Span[] {
 }
 
 export interface TableEnv {
-  glyphs: InkGlyphs
+  glyphs: Glyphs
   measure: Measure
 }
 

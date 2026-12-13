@@ -2,6 +2,7 @@
 /** @jsx React.createElement */
 /** @jsxFrag React.Fragment */
 
+import type { Line, Span } from '@fx-/chat-lines'
 /**
  * Draw laid-out lines. Each line is a one-row clipped box (layout already
  * wrapped it) of sibling `Text` runs, split so Ink's per-frame width
@@ -14,7 +15,6 @@ import { appearanceProps } from '../registry'
 import { React, ink } from '../runtime'
 import { Text } from '../text'
 import type { InkAppearance, InkTheme } from '../theme'
-import type { Line, Span } from './model'
 
 /** A span's resolved text props. */
 export function spanProps(

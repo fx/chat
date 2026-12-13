@@ -2,6 +2,7 @@
 /** @jsx React.createElement */
 /** @jsxFrag React.Fragment */
 
+import { type Line, terminalMarkdown } from '@fx-/chat-lines'
 /**
  * The default terminal markdown as a component, for the markdown slot of the
  * inline (non-viewport) renderer: the same dependency-free layout the
@@ -13,9 +14,7 @@ import type { InkMarkdownProps } from '../registry'
 import { React, ink } from '../runtime'
 import { stripControls } from '../sanitize'
 import { Lines } from './Lines'
-import { terminalMarkdown } from './markdown'
 import { type Measure, defaultMeasure } from './measure'
-import type { Line } from './model'
 
 export interface TerminalMarkdownProps extends InkMarkdownProps {
   /** Lay out to this many cells instead of the measured box width. */

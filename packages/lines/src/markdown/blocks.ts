@@ -1,3 +1,6 @@
+import type { LineDraft, MarkdownLayout } from '../layout'
+import { type Measure, hardSplit } from '../measure'
+import { type Span, span } from '../model'
 /**
  * The default terminal markdown layout: a line-oriented block scanner
  * (fences, tables, lists, quotes, headings, rules, paragraphs) laying each
@@ -5,17 +8,14 @@
  * replaceable; not CommonMark-complete (HTML blocks, reference links and
  * setext headings render as text).
  */
-import type { InkGlyphs } from '../../theme'
-import type { LineDraft, MarkdownLayout } from '../layout'
-import { type Measure, hardSplit } from '../measure'
-import { type Span, span } from '../model'
+import type { Glyphs } from '../theme'
 import { parseInline } from './inline'
 import { isSeparator, layoutTable } from './table'
 import { wrapSpans } from './wrap'
 
 export interface MarkdownEnv {
   measure: Measure
-  glyphs: InkGlyphs
+  glyphs: Glyphs
   streaming?: boolean | undefined
   image?: ((src: string, alt: string, width: number) => LineDraft[] | undefined) | undefined
 }

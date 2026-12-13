@@ -38,7 +38,7 @@ function words(spans: readonly Span[], measure: Measure): Word[] {
 function split(word: Word, max: number, measure: Measure): Word[] {
   const chunks: Word[] = [{ pieces: [], width: 0 }]
   for (const piece of word.pieces) {
-    for (const g of graphemes(piece.text)) {
+    for (const g of graphemes(piece.text, measure)) {
       const w = measure(g)
       let chunk = chunks.at(-1) as Word
       if (chunk.width + w > max && chunk.width > 0) {

@@ -7,7 +7,7 @@ export type {
   MarkdownLayout,
   MessageFrame,
   OpenState,
-} from './layout'
+} from '@fx-/chat-lines'
 export {
   NOTHING_OPEN,
   ROW_PATH,
@@ -17,8 +17,8 @@ export {
   plainMarkdownLayout,
   resolveAccent,
   showsSomething,
-} from './layout'
-export { compactFrame, threadedFrame } from './frames'
+} from '@fx-/chat-lines'
+export { compactFrame, threadedFrame } from '@fx-/chat-lines'
 export type { LinesProps } from './Lines'
 export { Lines, spanProps, splitRuns } from './Lines'
 export type { Measure, WrappedRow } from './measure'
@@ -31,12 +31,12 @@ export {
   wrapLines,
   wrapText,
 } from './measure'
-export type { Line, LineTarget, Span } from './model'
-export { lineText, prefix, span, suffix } from './model'
+export type { Line, LineTarget, Span } from '@fx-/chat-lines'
+export { lineText, prefix, span, suffix } from '@fx-/chat-lines'
 export type { EmptyStateProps, PendingItem, PendingRowsProps, StatusLineProps } from './Status'
 export { EmptyState, PendingRows, StatusLine } from './Status'
-export type { LayoutCache } from './transcript'
-export { createLayoutCache, layoutSignature, layoutTranscript } from './transcript'
+export type { LayoutCache } from '@fx-/chat-lines'
+export { createLayoutCache, layoutSignature, layoutTranscript } from '@fx-/chat-lines'
 export type {
   Geometry,
   Scroll,
@@ -55,11 +55,30 @@ export {
   useTranscriptLayout,
   viewportKeyAction,
 } from './Viewport'
-export * from './markdown'
+export {
+  type Align,
+  type InlineStyle,
+  MIN_COLUMN,
+  type MarkdownEnv,
+  type SpanRow,
+  type TableEnv,
+  alignments,
+  chunks,
+  describeSource,
+  fitColumns,
+  isSeparator,
+  layoutBlocks,
+  layoutTable,
+  mergeSpans,
+  parseInline,
+  splitRow,
+  terminalMarkdown,
+  wrapSpans,
+} from '@fx-/chat-lines'
 export type { TerminalMarkdownProps } from './Markdown'
 export { TerminalMarkdown } from './Markdown'
-export type { CellBox, ImageLayoutOptions, ImageProvider, ImageState } from './images'
-export { THUMBNAIL, layoutImage } from './images'
+export type { CellBox, ImageLayoutOptions, ImageProvider, ImageState } from '@fx-/chat-lines'
+export { THUMBNAIL, layoutImage } from '@fx-/chat-lines'
 export type { MouseEvent, Point } from './mouse'
 export {
   MOUSE_OFF,

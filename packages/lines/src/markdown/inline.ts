@@ -1,10 +1,10 @@
+import type { Span } from '../model'
 /**
  * Inline markdown → spans: code spans, emphasis at word boundaries, strike,
  * links and autolinks, images as text, backslash escapes, character
  * references. Unmatched markers stay as written.
  */
-import type { InkGlyphs } from '../../theme'
-import type { Span } from '../model'
+import type { Glyphs } from '../theme'
 
 /** The attributes inline markup sets on a span. */
 export type InlineStyle = Omit<Span, 'text'>
@@ -141,7 +141,7 @@ function bareUrl(text: string, i: number): string | undefined {
 }
 
 /** Parse inline markdown into spans, every span starting from `base`. */
-export function parseInline(text: string, base: InlineStyle, glyphs: InkGlyphs): Span[] {
+export function parseInline(text: string, base: InlineStyle, glyphs: Glyphs): Span[] {
   const out: Span[] = []
   let plain = ''
   const flush = () => {

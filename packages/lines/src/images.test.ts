@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { plainGlyphs } from '../theme'
 import { type ImageProvider, type ImageState, THUMBNAIL, layoutImage } from './images'
 import type { LineDraft } from './layout'
 import { defaultMeasure } from './measure'
+import { plainGlyphs } from './theme'
 
 const text = (line: LineDraft) => line.spans.map((s) => s.text).join('')
 const fixed = (state: ImageState | undefined, boxes: unknown[] = []): ImageProvider => ({

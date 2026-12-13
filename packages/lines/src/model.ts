@@ -1,19 +1,19 @@
 /**
- * The line model: what a fullscreen viewport scrolls, hit-tests and copies.
+ * The line model: what a cell-grid renderer scrolls, draws, hit-tests and copies.
  *
  * A line is spans plus metadata — who produced it, how it joins the previous
  * line when copied, whether it is pure decoration, and what a click on it acts
  * on. Spans name a theme role (resolved when drawn) and may carry explicit
  * attributes; `chrome` marks layout that is drawn but never copied.
  */
-import type { InkAppearance, InkThemeRole } from '../theme'
+import type { Appearance, ThemeRole } from './theme'
 
 export interface Span {
   text: string
   /** Theme role, resolved at render time. */
-  role?: InkThemeRole
+  role?: ThemeRole
   /** An explicit appearance (e.g. a per-message accent), applied over the role. */
-  style?: InkAppearance
+  style?: Appearance
   bold?: boolean
   italic?: boolean
   dim?: boolean

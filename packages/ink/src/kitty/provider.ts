@@ -13,7 +13,7 @@
  * cap holds while reading, so an oversize body is never buffered whole.
  */
 import { Buffer } from 'node:buffer'
-import type { CellBox, ImageProvider, ImageState } from '../lines/images'
+import type { CellBox, ImageProvider, ImageState } from '@fx-/chat-lines'
 import { DIACRITICS } from './diacritics'
 
 const ESC = String.fromCharCode(27)
