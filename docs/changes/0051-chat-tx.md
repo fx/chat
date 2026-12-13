@@ -3,8 +3,9 @@
 ## Summary
 
 Add `@fx-/chat-tx`, which renders a transcript as tx 3 screen nodes — row and text nodes with
-foreground, background and bold, click ids for row, JSON and tool-output toggles, a theme with a
-default dark look, and a scroll window — laid out by [`@fx-/chat-lines`](../specs/chat-lines/). It
+foreground, background and bold (colours always `#rrggbb`, which the tx 3 host requires), click ids
+for row, JSON and tool-output toggles wherever a click changes what is drawn, a theme with a default
+dark look, and a scroll window — laid out by [`@fx-/chat-lines`](../specs/chat-lines/). It
 ships as one dependency-free ES module plus a self-contained declaration file, published to npm with
 the other libraries, so a tx 3 plugin can vendor it and import it by relative path.
 
@@ -54,6 +55,11 @@ acceptance criteria, not restated here. What implementing them requires of this 
   - the declaration file type-checks a consumer fixture that imports it by relative path with no
     `node_modules` in reach, and contains no `import`, `export … from`, `/// <reference` or
     `import(` type.
+- **Colours are tested against the host's rule.** Besides a test per row of the spec's
+  normalisation tables and its [colour scenario](../specs/tx-renderer/index.md#scenario-a-colour-the-host-would-reject-never-reaches-it),
+  a test MUST render every fixture transcript at every detail level under `darkTheme` and under a
+  theme of non-hex values (names, `#rgb`, `ansi256(…)`, `rgb(…)`, garbage), and assert that every
+  emitted `fg` and `bg` matches `^#[0-9A-Fa-f]{6}$`: one bad value fails the plugin's whole render.
 - **Release wiring.** release-please's `extra-files` MUST bump `packages/tx/package.json`; the
   publish job MUST publish `packages/tx` after `packages/ink`. The tarball's internal-dependency pin
   check passes trivially, as the package has no dependencies.
@@ -74,11 +80,18 @@ acceptance criteria, not restated here. What implementing them requires of this 
   message, empty hint labels (the keys are the host's) — lays the transcript out through the
   renderer's layout cache, takes the window from chat-lines' scroll helpers, and maps each line to a
   row.
-- The theme handed to chat-lines (used only to resolve accents) is derived from the tx theme: each
-  role's `fg` as the appearance colour and its `bold`. Accent spans then carry that colour, which the
-  node mapping turns into `fg`.
+- The theme handed to chat-lines (used only to resolve accents) is derived from the effective tx
+  theme: each role's normalised `fg` as the appearance colour, and its `bold`. Accent spans then
+  carry a colour that is already `#rrggbb`; the node mapping normalises it again anyway, since a
+  host frame can set its own.
+- One normalising function sits between every colour read and every node written, so no code path
+  can emit a colour that skipped it.
 - `click` decodes the id and toggles the chat-lines open-state store; the next `render` sees a new
-  open-state version, which invalidates exactly the cached layouts that read it.
+  open-state version, which is part of every message's cache signature, so every message is laid out
+  again once. That is chat-lines' contract; narrowing it to the toggled block would need a per-block
+  version there and is not worth it for a click.
+- Whether a line gets a click id is decided from its target and the render's detail level, per the
+  spec's table; the line model is unchanged.
 
 ### Decisions
 
@@ -104,11 +117,28 @@ acceptance criteria, not restated here. What implementing them requires of this 
   - **Why**: block ids are arbitrary strings, so JSON avoids an escaping scheme; leaving out `open`
     keeps an id stable across toggles, so a host that diffs nodes sees one id per target. The format
     stays private (the spec promises only the prefix), so it can change.
-- **A tool-output click toggles the tool's row.** The Ink viewport uses single clicks on output for
-  nothing and double clicks for copying; tx has no copy, so a click on output closes what a click on
-  the row opened.
-- **Theme is `fg` / `bg` / `bold` only.** Those are the styles a tx 3 text node carries; dim maps to
-  the `muted` colour for body text and inverse to the `selection` role, as the spec's table says.
+- **A tool-output click toggles the tool's row, at `collapsed` only.** The Ink viewport uses single
+  clicks on output for nothing and double clicks for copying; tx has no copy, so a click on output
+  closes what a click on the row opened. At `details` and `full`, chat-lines shows tool output
+  whatever the row's open state, so a toggle there would change nothing visible and only surprise the
+  reader when they return to `collapsed`.
+  - **Why the same rule for every target**: a click id is a promise that clicking does something. Row
+    toggles at `details` and `full`, and JSON members at `full`, are always open, so they carry no id
+    either; JSON members at `details` fold and keep theirs. Ink's own click handling is unchanged.
+  - **Alternatives considered**: ids everywhere, toggling state invisibly as the Ink viewport does
+    (a click that visibly does nothing); tool output collapsing the row at every level (would need
+    chat-lines to honour row state at `details`, changing Ink).
+- **Theme is `fg` / `bg` / `bold` only, colours normalised.** Those are the styles a tx 3 text node
+  carries; dim maps to the `muted` colour for body text and inverse to the `selection` role, as the
+  spec says. The tx 3 host rejects the whole screen for any colour not written `#rrggbb`, so colours
+  are normalised (`#rgb` expanded, the sixteen terminal names mapped to xterm's default palette) and
+  anything else is dropped to the next source rather than passed through.
+  - **Why the terminal names**: a plugin porting an Ink theme carries chalk names; mapping them is
+    cheap, while dropping them would silently grey out a ported theme. Nothing in chat-core or the
+    chat-lines layout this renderer drives emits a colour of its own (the only literal colour
+    chat-lines sets comes from an image provider, which is not passed).
+  - **Alternatives considered**: throwing on an invalid theme colour (fails the plugin at the first
+    render instead of degrading); passing colours through (fails the host's validation).
 - **Rows are not padded.** The host owns the layout around the transcript and knows how it wants a
   short transcript placed.
 - **QuickJS in tests.** `quickjs-emscripten` (MIT, actively maintained) as a dev dependency runs
@@ -132,10 +162,15 @@ acceptance criteria, not restated here. What implementing them requires of this 
         ink, coverage include list
   - [ ] Node and theme types, `darkTheme`, span-to-node mapping with merging of equal runs and the
         one-space empty row; tests for every mapping rule and the dimmed-output scenario
-  - [ ] `createChatRenderer`: options and defaults, window and geometry, layout cache reuse
-        (asserted by counting calls to an injected measure); pinned-scroll scenario
-  - [ ] Click ids and `click`: row, JSON member and tool-output toggles, foreign and malformed ids,
-        stale block ids, ids stable across toggles; scenarios
+  - [ ] Colour normalisation: `#rrggbb` kept, `#rgb` expanded, the sixteen names, everything else
+        absent and falling through; the colour scenario; the every-fixture `^#[0-9A-Fa-f]{6}$` test
+  - [ ] `createChatRenderer`: options and defaults, window and geometry; layout cache reuse asserted
+        by counting calls to a stable injected measure — none for an identical render with a fixed
+        `now`, only the live message for a changed live message or a `now` in another second, every
+        message after a `click` that returned `true`; pinned-scroll scenario
+  - [ ] Click ids and `click`: ids per target and detail level per the spec's table, row, JSON
+        member and tool-output toggles, foreign and malformed ids, stale block ids and ids from
+        another detail level, ids stable across toggles; scenarios
   - [ ] Bundle tests against `dist/`: bare QuickJS isolate scenario; self-contained declaration
         file type-checking a relative-import consumer fixture
   - [ ] Release wiring: release-please `extra-files` entry, publish order in `release.yml`
@@ -148,7 +183,7 @@ acceptance criteria, not restated here. What implementing them requires of this 
 
 - [ ] **QuickJS variant.** The test engine should match the host's (QuickJS or QuickJS-ng); both
       are available as WebAssembly builds. Current default: QuickJS-ng.
-- [ ] **Colour format and click id limits** — see [tx-renderer § Open Questions](../specs/tx-renderer/index.md#open-questions).
+- [ ] **Cell widths and click id limits** — see [tx-renderer § Open Questions](../specs/tx-renderer/index.md#open-questions).
 
 ## References
 

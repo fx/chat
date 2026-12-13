@@ -18,7 +18,10 @@ QuickJS isolate. What this package needs from it, and nothing more:
 - The isolate has no `Intl`, no timers and frozen globals, and loads only relative `.ts`, `.mts`,
   `.js` and `.mjs` files — a plugin cannot install packages.
 - A screen is built from nodes; the two this package emits are `text` (a string with a foreground,
-  a background and bold) and `row` (text nodes laid out left to right).
+  a background and bold) and `row` (text nodes laid out left to right). The host validates a
+  foreground or background colour as exactly `#rrggbb`: any other value — a colour name, `#abc` —
+  makes the whole screen description invalid and fails the plugin's render. It ignores style keys
+  it does not know; only an unknown node type is rejected.
 - A node MAY carry a `click` id. The host reports a click on it to the plugin's event handler with
   that id; the plugin decides what it means.
 
@@ -43,7 +46,8 @@ cell-grid renderer), [architecture](../architecture/) (build and release).
   `node:` modules, no DOM, and every global frozen. Loading it MUST have no side effects beyond
   defining its exports.
 - The package MUST declare the node types it emits itself and MUST NOT depend on tx's own type
-  declarations; a host that ignores a style key it does not know still renders the rows.
+  declarations. The tx 3 host ignores style keys it does not know, so `click` renders on a host that
+  does not act on it.
 
 #### Scenario: Runs in a bare isolate
 
@@ -79,9 +83,15 @@ cell-grid renderer), [architecture](../architecture/) (build and release).
 
 - The renderer MUST start no timer. A live message animates only when the host renders again with a
   later `now`.
-- Rendering again with the same messages and options MUST NOT lay any message out again, and
-  rendering with only the live message changed MUST lay out only that message (chat-lines' layout
-  cache).
+- A render MUST lay a message out again only when an input of its layout changed since this renderer
+  last laid it out — the inputs being those of chat-lines' layout cache signature (see
+  [chat-lines § Message Layout](../chat-lines/layout.md#message-layout)), taken from the
+  **effective** options: defaults applied, the resolved `now` (whose whole second only a live message
+  reads), and the renderer's open-state version, which every message's signature carries. So, with
+  the same message objects, the same effective options and no state-changing `click` in between, no
+  message is laid out again; with only the live message changed, only it is; a `now` that moved to
+  another second lays out only the live message again; and a `click` that returned `true` lays every
+  message out again on the next render.
 - Images render as their text fallback (glyph, alt, source): the renderer passes chat-lines no image
   hook.
 - The package MUST re-export the scroll helpers, the shipped frames and glyph sets, and the message
@@ -105,22 +115,56 @@ cell-grid renderer), [architecture](../architecture/) (build and release).
 
 ### Theme
 
-- A theme MUST map every chat-lines role to an appearance of OPTIONAL `fg`, `bg` and `bold`; colours
-  are strings passed to the host unchanged. The package MUST export `darkTheme`, a default for a dark
-  background whose every role sets `fg` as a `#rrggbb` colour.
-- A span MUST resolve to a node appearance as follows:
+- A theme MUST map every chat-lines role to an appearance of OPTIONAL `fg`, `bg` and `bold`. The
+  package MUST export `darkTheme`, a default for a dark background whose every role sets `fg`, and
+  any `bg` it sets, as a `#rrggbb` colour.
+- Every `fg` and `bg` the renderer emits MUST be exactly `#` and six hexadecimal digits (either
+  case). Every colour it reads — a theme's, a span's literal colour, an explicit appearance's colour —
+  MUST first be normalised, and a colour that does not normalise counts as absent:
+
+  | Colour read | Emitted |
+  |---|---|
+  | `#rrggbb` | as written |
+  | `#rgb` | each digit doubled (`#abc` → `#aabbcc`) |
+  | one of the sixteen terminal colour names, in any case | its fixed value below |
+  | anything else (`ansi256(…)`, `rgb(…)`, other names, `#rgba`, …) | absent |
+
+  | Name | Value | Name | Value |
+  |---|---|---|---|
+  | `black` | `#000000` | `gray`, `grey`, `blackBright` | `#7f7f7f` |
+  | `red` | `#cd0000` | `redBright` | `#ff0000` |
+  | `green` | `#00cd00` | `greenBright` | `#00ff00` |
+  | `yellow` | `#cdcd00` | `yellowBright` | `#ffff00` |
+  | `blue` | `#0000ee` | `blueBright` | `#5c5cff` |
+  | `magenta` | `#cd00cd` | `magentaBright` | `#ff00ff` |
+  | `cyan` | `#00cdcd` | `cyanBright` | `#00ffff` |
+  | `white` | `#e5e5e5` | `whiteBright` | `#ffffff` |
+
+  In the layout this renderer drives, chat-core and chat-lines put no literal colour on a span (the
+  only one chat-lines sets comes from an image provider, which this renderer does not pass); literal
+  and explicit colours reach a span from a host's theme and from a host's own message frame.
+- A span MUST resolve to a node appearance as follows, each colour normalised and an absent one
+  falling through to the next source:
   - `fg`: the span's literal colour, else its explicit appearance's colour (a message accent), else
-    its role's `fg` (role `content` when it names none).
+    its role's `fg`, else the `content` role's `fg`, else none.
   - `dim`, when the span has no literal or explicit colour and its role is `content` or none: the
     `muted` role's `fg`. A dim span in any other role keeps that role's colour, since the role names
     a meaning the colour carries.
-  - `bg`: the role's `bg`.
+  - `bg`: the role's `bg`, else none.
   - `bold`: the span's own bold when set (including an explicit `false`), else its explicit
     appearance's, else the role's.
   - `inverse`: the `selection` role's appearance replaces `fg` and `bg`.
   - Italic, underline and strikethrough are not drawn: a screen node cannot carry them.
 - Accents resolve through the theme: a message's accent role (default `assistant`) colours its
   frame gutter and footer corner with that role's `fg`.
+
+#### Scenario: A colour the host would reject never reaches it
+
+- **GIVEN** a theme whose `link` role sets `fg: 'blue'` and whose `code` role sets `fg: '#fa0'`, and a
+  host frame whose gutter span carries the literal colour `ansi256(42)` in the `chrome` role
+- **WHEN** a message with a link and a code span renders in that frame
+- **THEN** the link's text node carries `fg: '#0000ee'`, the code's `fg: '#ffaa00'`, the gutter's the
+  `chrome` role's `fg`, and no node carries a colour other than `#` and six hexadecimal digits.
 
 #### Scenario: Dimmed tool output reads as muted
 
@@ -131,19 +175,28 @@ cell-grid renderer), [architecture](../architecture/) (build and release).
 
 ### Clicks
 
-- A row MUST carry a `click` id exactly when its line targets a row toggle, a JSON member toggle or a
-  tool output; other lines carry none.
+- A row MUST carry a `click` id exactly when a click on its line changes what is drawn at the
+  current detail level; other lines carry none. Per level:
+
+  | Line target | `collapsed` | `details` | `full` |
+  |---|---|---|---|
+  | row toggle (reasoning, group, tool row) | id | none — rows are always open | none — rows are always open |
+  | JSON member toggle | id | id — members fold unless opened | none — every member is open |
+  | tool output | id — closes the output a click opened | none — output always shows | none — output always shows |
+  | anything else, or no target | none | none | none |
 - Every click id MUST begin with `chat:`. The rest is private to the renderer and MAY change between
   versions; a host passes ids back unchanged and MUST NOT build them. The id for a target MUST NOT
   change when the target's open state does.
 - `click(id)` MUST, for an id of this renderer:
   - a row toggle: open or close that row (the same rows the Ink viewport toggles on a click);
   - a JSON member toggle: open or close that member;
-  - a tool output: open or close the tool's row, so a click on output opened by a click closes it.
+  - a tool output: open or close the tool's row; ids appear on output lines only at `collapsed`,
+    where the output shows only because its row is open, so the click closes it.
 
   It MUST then return `true`. For any other string — another prefix, or a malformed remainder — it
   MUST change nothing and return `false`, leaving the click to the host. An id whose block is no
-  longer in the transcript still toggles state and returns `true`.
+  longer in the transcript, or one rendered at another detail level, still toggles state and returns
+  `true`.
 - Open state MUST persist across renders of one renderer, and an opened member MUST stay open when
   the detail level changes and changes back.
 
@@ -153,6 +206,13 @@ cell-grid renderer), [architecture](../architecture/) (build and release).
 - **WHEN** the host calls `click` with the tool row's id and renders again
 - **THEN** `click` returned `true` and the output lines follow the tool row, each with a click id.
 
+#### Scenario: Only clicks that change something carry ids
+
+- **GIVEN** a finished answer with reasoning and a tool call whose JSON output has a folded array
+  member
+- **WHEN** it renders at `details`, and again at `full`
+- **THEN** at `details` only the folded member's row carries a click id, and at `full` no row does.
+
 #### Scenario: Foreign ids are the host's
 
 - **GIVEN** a renderer
@@ -161,13 +221,12 @@ cell-grid renderer), [architecture](../architecture/) (build and release).
 
 ## Open Questions
 
-- **Colour format.** The default theme uses `#rrggbb`; whether every tx 3 target accepts it, or
-  named colours, is the host's to say. A plugin can pass its own theme.
 - **Cell widths.** The host measures cells itself; where its table differs from chat-lines' default
   width (ambiguous-width glyphs, newer emoji), a line can overrun by a cell. A host can pass its own
   measure.
-- **Click id limits.** tx 3 has no `click` style yet; ids are short ASCII-prefixed strings carrying
-  block ids, and any length or character limit the host adopts is unknown.
+- **Click id limits.** The tx 3 host does not act on `click` yet (it ignores the key); ids are short
+  ASCII-prefixed strings carrying block ids, and any length or character limit the host adopts when
+  it does is unknown.
 
 ## References
 
