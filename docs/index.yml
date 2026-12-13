@@ -404,7 +404,7 @@ changes:
     path: changes/0050-chat-lines.md
     description: "Extract @fx-/chat-ink's React-free line layer into @fx-/chat-lines (published, lockstep); injectable segmentation, dependency-free default width, nothing touching Intl at load; @fx-/chat-ink re-exports it unchanged"
     spec: chat-lines
-    status: draft
+    status: complete
     depends_on: ["0028", "0029", "0047"]
   - id: "0051"
     name: chat-tx
