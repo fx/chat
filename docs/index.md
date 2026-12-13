@@ -13,6 +13,8 @@
 | [Chat Agent](specs/chat-agent/) | UI-free OpenAI-compatible agent runtime — streaming into ChatMessages, tool loop, approval, cancellation | active |
 | [Mobile App](specs/mobile-app/) | Android reference app (Tauri v2) — endpoint profiles, persisted conversations, agent chat, tools, injected theme | active |
 | [Ink Renderer](specs/ink-renderer/) | Terminal renderer on Ink — injected theme roles, glyphs and markdown; live turns; keyboard composer | active |
+| [Chat Lines](specs/chat-lines/) | Renderer-neutral line layout for cell grids — line model, frames, block layouts, markdown layout, cell measure, theme roles, glyph sets, scroll and open state | active |
+| [tx Renderer](specs/tx-renderer/) | `@fx-/chat-tx` — transcripts as tx 3 screen nodes: rows of styled text, click ids for toggles, theme, scroll window; one self-contained ES module | active |
 | [Terminal App](specs/terminal-app/) | `tx chat` — terminal agent chat as a tx plugin: settings via tx config, tx theme, setup dialogs, slash commands | active |
 | [Message Rendering](specs/message-rendering/) | Message log, block renderers, streaming/timing hooks, auxiliary-block grouping, affordances | active |
 
@@ -69,3 +71,5 @@
 | 0047 | [npm Publishing](changes/0047-npm-publishing.md) | [Architecture](specs/architecture/) | complete | 0036 |
 | 0048 | [tx Plugin Install](changes/0048-tx-plugin-install.md) | [Terminal App](specs/terminal-app/) | complete | 0022, 0047 |
 | 0049 | [Android Release APK](changes/0049-android-release-apk.md) | [Mobile App](specs/mobile-app/) | complete | 0021, 0047 |
+| 0050 | [Chat Lines](changes/0050-chat-lines.md) | [Chat Lines](specs/chat-lines/) | draft | 0028, 0029, 0047 |
+| 0051 | [Chat tx Renderer](changes/0051-chat-tx.md) | [tx Renderer](specs/tx-renderer/) | draft | 0047, 0050 |

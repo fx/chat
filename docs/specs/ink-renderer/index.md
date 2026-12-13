@@ -15,12 +15,15 @@ input code of its own.
 
 Supplementary documents (normative, same ownership rules):
 
-- [Line layout and viewport](./layout.md) — the line model, message frames, block layouts, detail
-  levels, the scrolling viewport, status line, pending rows, empty state, performance.
-- [Terminal markdown](./markdown.md) — the markdown layout slot and its default.
+- [Line viewport](./layout.md) — the scrolling viewport, status line, pending rows, empty state,
+  performance.
+- [Terminal markdown](./markdown.md) — the markdown layout slot and the `TerminalMarkdown` element.
 - [Composer](./composer.md) — the fullscreen composer: controlled state, layout, keys, routing.
 - [Mouse](./mouse.md) — scrolling, selection, copy and click targets.
 - [Images](./images.md) — the image-provider contract and the opt-in kitty provider.
+
+The line model, message layout, markdown layout, measure, theme roles and glyph sets the viewport
+draws come from [chat-lines](../chat-lines/), which the package depends on and re-exports.
 
 The terminal reference app built on it is specified in [terminal-app](../terminal-app/).
 
@@ -40,6 +43,10 @@ projection of it.
   Node 22+, and peer-depend on Ink 8 and React 19.3 or newer (Ink 8's own requirement).
 - It MUST depend on `@fx-/chat-core` for all transcript logic and MUST NOT import `@fx-/chat` or
   `react-dom`.
+- It MUST depend on `@fx-/chat-lines` for the line layer and MUST re-export it under the names it
+  exported before the extraction (the theme and glyph types also under their `Ink…` names), with the
+  same signatures and defaults — in particular, measuring defaults to `string-width` — so a host
+  importing any of them from `@fx-/chat-ink` sees no change.
 - The package MUST NOT load React, Ink or a JSX runtime of its own: the host hands in its instances
   with `createChatInk({ React, ink })` before anything renders, and the package renders with those
   (a plugin host such as tx gives every plugin its own, and a tree takes one instance of each). The
@@ -50,28 +57,17 @@ projection of it.
 
 ### Injection
 
-- Every visual decision — the appearance of each semantic text role (content, muted, strong, marker,
-  chrome, cursor, positive, caution, danger, user, assistant, accent, code, link, selection), glyphs
-  for icons, frames, markers and roles, markdown rendering and layout, the message frame, spinner and
-  pulse frames and cadence — MUST come from an injected terminal registry; partial registries merge
-  over greyscale plain defaults that render a readable transcript with no colour.
+- Every visual decision — the appearance of each semantic text role (the roles of
+  [chat-lines § Theme Roles](../chat-lines/index.md#theme-roles-and-appearances)), glyphs for icons,
+  frames, markers and roles, markdown rendering and layout, the message frame, spinner and pulse
+  frames and cadence — MUST come from an injected terminal registry; partial registries merge over
+  greyscale plain defaults that render a readable transcript with no colour.
 - Appearances MAY set underline and strikethrough in addition to colour, dim, bold, italic and
   inverse. Defaults: `accent`, `code` plain; `link` underlined; `selection` inverse.
-- The package MUST export a plain ASCII glyph set for terminals without box-drawing or emoji
-  symbols, alongside the default Unicode set; every glyph the renderer draws (tool status, plan
-  status, activity facts, the live tail's `earlier` marker, frames, folds, attachment, image,
-  pending, pulse, rules, bars) is a named, overridable glyph.
-- No default glyph may be emoji-capable. The default set is monochrome text with no
-  emoji-capable character (Unicode `Emoji=No`), so it draws one cell in non-CJK terminals: `✻`
-  thinking, `ƒ` tools, `§` system prompt, `☐` plan, `▣` image, `‖` queued, `⊕` attachment,
-  `☐`/`☒` markdown tasks. It sticks to glyphs common monospace fonts carry. Several (`§ ▣ ‖ ⊕`,
-  `… ·` and the box drawing) are East Asian Width *Ambiguous*: a terminal set to treat ambiguous
-  characters as wide (common with CJK locales) draws them two cells, which a host there can avoid
-  with the ASCII set. The package MUST also export an opt-in colour set (`emojiGlyphs`: `🧠` `🔧`
-  `📜` `📋` `📷` `📎` `⏳` over the default set) using only `Emoji_Presentation=Yes` characters,
-  which terminals draw and the default measure counts as two cells; a host turns it on with
-  `<InkChatProvider components={{ glyphs: emojiGlyphs }}>`. A test holds every shipped set to these
-  rules (ASCII digits, `#` and `*` exempt).
+- The registry's glyphs default to chat-lines' `plainGlyphs`; the package re-exports
+  [chat-lines' glyph sets](../chat-lines/index.md#glyphs), and a host turns on the colour set with
+  `<InkChatProvider components={{ glyphs: emojiGlyphs }}>`. The spinner and pulse glyphs also drive
+  the inline transcript and the status line.
 - The completion flash MUST be switchable off through the registry (default on).
 
 ### Transcript
@@ -98,12 +94,12 @@ projection of it.
 - The renderer MUST NOT pass terminal control sequences from content to the terminal. Every string
   it draws that comes from a message, a tool, the model or a host prop (message text, markdown with
   its code blocks, tables, links and image alt text, reasoning, tool names, input and output,
-  errors, attachments, status and footer facts, titles, the composer echo) MUST be stripped of ESC
-  sequences (CSI, OSC, DCS, SOS, PM, APC and others), C1 controls (U+0080–U+009F), DEL and C0
-  controls other than newline and tab before it is drawn; carriage returns are removed.
-- Content MUST be cleaned where it enters layout, so widths are measured on what is drawn; the
-  renderer's text component MUST clean string children again as a last guard. The renderer's own
-  styling travels as Ink props, never as escapes inside content.
+  errors, attachments, status and footer facts, titles, the composer echo) MUST be cleaned as
+  [chat-lines § Content Safety](../chat-lines/index.md#content-safety) defines before it is drawn.
+- Content MUST be cleaned where it enters layout (chat-lines does this for everything it lays out),
+  so widths are measured on what is drawn; the renderer's text component MUST clean string children
+  again as a last guard. The renderer's own styling travels as Ink props, never as escapes inside
+  content.
 
 #### Scenario: A clipboard write in an answer stays inert
 
@@ -150,3 +146,4 @@ projection of it.
 | 2026-10-11 | `earlier` glyph; activity spacing; footer-only finished activity hides every activity row; bare threaded corner without footer facts | [0034-activity-layout](../../changes/0034-activity-layout.md) |
 | 2026-10-11 | One spinner for every live row; tool headline in the live phase; monochrome default glyphs and opt-in `emojiGlyphs` | [0034-activity-layout](../../changes/0034-activity-layout.md) |
 | 2026-10-11 | `TerminalMarkdown` element for the inline markdown slot; inline character references | [0035-terminal-markdown-element](../../changes/0035-terminal-markdown-element.md) |
+| 2026-12-13 | Line layer (line model, layout, frames, markdown layout, measure, theme roles, glyph sets, content cleaning, scroll model) moves to `@fx-/chat-lines` and its spec (planned); the package depends on it and re-exports it unchanged | [0050-chat-lines](../../changes/0050-chat-lines.md) |
