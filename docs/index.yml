@@ -42,6 +42,14 @@ specs:
     path: specs/ink-renderer/
     description: Terminal renderer on Ink — injected theme roles, glyphs and markdown; live turns; keyboard composer
     status: active
+  - name: chat-lines
+    path: specs/chat-lines/
+    description: Renderer-neutral line layout for cell grids — line model, frames, block layouts, markdown layout, cell measure, theme roles, glyph sets, scroll and open state
+    status: active
+  - name: tx-renderer
+    path: specs/tx-renderer/
+    description: "@fx-/chat-tx — transcripts as tx 3 screen nodes: rows of styled text, click ids for toggles, theme, scroll window; one self-contained ES module"
+    status: active
   - name: terminal-app
     path: specs/terminal-app/
     description: "`tx chat` — terminal agent chat as a tx plugin: settings via tx config, tx theme, setup dialogs, slash commands"
@@ -391,3 +399,17 @@ changes:
     spec: mobile-app
     status: complete
     depends_on: ["0021", "0047"]
+  - id: "0050"
+    name: chat-lines
+    path: changes/0050-chat-lines.md
+    description: "Extract @fx-/chat-ink's React-free line layer into @fx-/chat-lines (published, lockstep); injectable segmentation, dependency-free default width, nothing touching Intl at load; @fx-/chat-ink re-exports it unchanged"
+    spec: chat-lines
+    status: draft
+    depends_on: ["0028", "0029", "0047"]
+  - id: "0051"
+    name: chat-tx
+    path: changes/0051-chat-tx.md
+    description: "@fx-/chat-tx renders transcripts as tx 3 screen nodes with click toggles and a theme, shipped and published to npm as one dependency-free ES module plus a self-contained .d.ts"
+    spec: tx-renderer
+    status: draft
+    depends_on: ["0047", "0050"]
