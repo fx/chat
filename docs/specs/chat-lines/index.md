@@ -10,9 +10,8 @@ spans name. It draws nothing: a renderer turns lines into its own output — `@f
 elements (see [ink-renderer](../ink-renderer/)), `@fx-/chat-tx` into tx screen nodes (see
 [tx-renderer](../tx-renderer/)).
 
-**Status: planned.** [0050-chat-lines](../../changes/0050-chat-lines.md) extracts this package;
-until it lands, the behavior below is implemented inside `@fx-/chat-ink` (`packages/ink/src/lines`,
-`theme.ts`, `sanitize.ts`).
+**Status: implemented** in `packages/lines` by [0050-chat-lines](../../changes/0050-chat-lines.md);
+`@fx-/chat-ink` depends on it and re-exports it.
 
 Supplementary documents (normative, same ownership rules):
 
@@ -172,3 +171,4 @@ cell grid draws it is owned by [layout](./layout.md).
 | Date | Change | Document |
 |------|--------|----------|
 | 2026-12-13 | Initial spec created (planned): line layer extracted from the ink-renderer spec; injectable segmentation, dependency-free default width, no runtime globals at load; scroll model and open-state store shared by renderers | [0050-chat-lines](../../changes/0050-chat-lines.md) |
+| 2026-12-13 | Implemented: `packages/lines` published as `@fx-/chat-lines`; the line layer leaves `@fx-/chat-ink` | [0050-chat-lines](../../changes/0050-chat-lines.md) |
