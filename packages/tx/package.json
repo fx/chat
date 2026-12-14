@@ -21,7 +21,9 @@
   },
   "devDependencies": {
     "@fx-/chat-core": "workspace:*",
-    "@fx-/chat-lines": "workspace:*"
+    "@fx-/chat-lines": "workspace:*",
+    "@jitl/quickjs-ng-wasmfile-release-sync": "0.32.0",
+    "quickjs-emscripten": "0.32.0"
   },
   "publishConfig": {
     "access": "public",
