@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "fx chat",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "identifier": "dev.fx.chat",
   "build": {
     "frontendDist": "../dist",

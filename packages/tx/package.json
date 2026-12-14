@@ -1,6 +1,6 @@
 {
   "name": "@fx-/chat-tx",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "tx 3 screen-node renderer for @fx-/chat transcripts: one dependency-free ES module and a self-contained declaration file a tx 3 plugin can vendor.",
   "license": "MIT",
   "type": "module",
