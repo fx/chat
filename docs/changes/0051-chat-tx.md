@@ -176,7 +176,7 @@ acceptance criteria, not restated here. What implementing them requires of this 
   - [x] Release wiring: release-please `extra-files` entry, publish order in `release.yml`
   - [x] Specs: mark tx-renderer's status paragraph done; README package list and a short "vendor
         into a tx 3 plugin" section
-- [ ] Maintainer: bootstrap `@fx-/chat-tx` on npm (manual `0.0.0` publish, trusted publisher) before
+- [x] Maintainer: bootstrap `@fx-/chat-tx` on npm (manual `0.0.0` publish, trusted publisher) before
       merging the release pull request that first contains this change
 
 ## Open Questions

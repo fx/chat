@@ -173,7 +173,7 @@ default argument was the string-width measure (`truncate`, `hardSplit`, `wrapTex
   - [x] Release wiring: release-please `extra-files` entry, publish order in `release.yml`
   - [x] Specs: chat-lines spec and ink-renderer split as written here; mark chat-lines' status
         paragraph done; README package list
-- [ ] Maintainer: bootstrap `@fx-/chat-lines` on npm (manual `0.0.0` publish, trusted publisher)
+- [x] Maintainer: bootstrap `@fx-/chat-lines` on npm (manual `0.0.0` publish, trusted publisher)
       before merging the release pull request that first contains this change
 
 ## Open Questions
