@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.0](https://github.com/fx/chat/compare/v0.1.2...v0.2.0) (2026-12-14)
+
+
+### Features
+
+* **lines:** extract the line layer into @fx-/chat-lines ([#54](https://github.com/fx/chat/issues/54)) ([912223a](https://github.com/fx/chat/commit/912223a2ce14bbc653bcf0c7f66aca7d8809c6b0))
+* **tx:** render chat transcripts as tx 3 screen nodes ([#56](https://github.com/fx/chat/issues/56)) ([50cf57a](https://github.com/fx/chat/commit/50cf57aadf60d9231813a40734baaae9ac03f954))
+
 ## [0.1.2](https://github.com/fx/chat/compare/v0.1.1...v0.1.2) (2026-10-13)
 
 

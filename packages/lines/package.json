@@ -1,6 +1,6 @@
 {
   "name": "@fx-/chat-lines",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Renderer-neutral line layout for @fx-/chat transcripts on a cell grid: line model, frames, markdown, cell measure, theme roles, glyph sets, scroll and open state.",
   "license": "MIT",
   "type": "module",

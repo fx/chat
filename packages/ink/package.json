@@ -1,6 +1,6 @@
 {
   "name": "@fx-/chat-ink",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Terminal (Ink) renderer for @fx-/chat conversations: injected theme, glyphs and markdown; live agent turns; keyboard composer.",
   "license": "MIT",
   "type": "module",
