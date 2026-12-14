@@ -20,6 +20,7 @@ packages/lines/  @fx-/chat-lines — renderer-neutral line layout for cell grids
 packages/chat/   @fx-/chat — the published React-DOM renderers (re-exports core)
 packages/agent/  @fx-/chat-agent — UI-free OpenAI-compatible agent runtime, built-in tools, conversation controller (optional)
 packages/ink/    @fx-/chat-ink — terminal (Ink) renderer
+packages/tx/     @fx-/chat-tx — tx 3 screen-node renderer, one self-contained ES module
 packages/shadcn/ @fx-/chat-shadcn — optional ready-made shadcn/ui look (registry + classNames + tokens)
 apps/mobile/     Android reference app (Tauri v2)
 apps/tui/        `tx chat` terminal reference app (tx plugin; .tx/config.json)
@@ -99,6 +100,30 @@ import { shadcnClassNames, shadcnComponents } from '@fx-/chat-shadcn'
 Dark mode follows the system; a `.dark`/`.light` class on any element forces a scheme for its
 subtree. `createShadcnComponents({ touch, tooltipDelay, copyResetMs })` tunes the registry (the
 Android app uses `touch: true`); spread your own keys over `shadcnClassNames` to override.
+
+### Vendoring into a tx 3 plugin: `@fx-/chat-tx`
+
+A tx 3 plugin runs in a QuickJS isolate that cannot install packages, so `@fx-/chat-tx` ships as
+one dependency-free ES module (`dist/chat-tx.js`, with `@fx-/chat-core` and `@fx-/chat-lines`
+bundled in) and one self-contained declaration file (`dist/chat-tx.d.ts`). Copy both out of the
+release's package into the plugin, next to its own files, and import them by relative path:
+
+```sh
+npm pack @fx-/chat-tx@<version>
+tar -xzf fx--chat-tx-<version>.tgz package/dist/chat-tx.js package/dist/chat-tx.d.ts
+```
+
+```ts
+import { createChatRenderer } from './vendor/chat-tx.js'
+
+const chat = createChatRenderer() // one per conversation: it keeps open state and a layout cache
+const { rows, geometry } = chat.render(messages, { width, height, scroll, streamingId, now })
+// `rows` are `row` nodes of `text` nodes (colours always `#rrggbb`) for the plugin's screen.
+// On a click event, `chat.click(id)` returns true when the id was one of its own `chat:` ids;
+// render again to show the toggled row, JSON member or tool output.
+```
+
+The renderer starts no timer: render again with a later `now` to animate a live message.
 
 ## License
 
