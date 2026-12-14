@@ -105,13 +105,17 @@ Android app uses `touch: true`); spread your own keys over `shadcnClassNames` to
 
 A tx 3 plugin runs in a QuickJS isolate that cannot install packages, so `@fx-/chat-tx` ships as
 one dependency-free ES module (`dist/chat-tx.js`, with `@fx-/chat-core` and `@fx-/chat-lines`
-bundled in) and one self-contained declaration file (`dist/chat-tx.d.ts`). Copy both out of the
-release's package into the plugin, next to its own files, and import them by relative path:
+bundled in) and one self-contained declaration file (`dist/chat-tx.d.ts`). From the plugin's
+directory, extract both out of the release's package into `vendor/` and import them by relative
+path:
 
 ```sh
 npm pack @fx-/chat-tx@<version>
-tar -xzf fx--chat-tx-<version>.tgz package/dist/chat-tx.js package/dist/chat-tx.d.ts
+mkdir -p vendor
+tar -xzf fx--chat-tx-<version>.tgz -C vendor --strip-components=2 package/dist/chat-tx.js package/dist/chat-tx.d.ts
 ```
+
+This leaves `vendor/chat-tx.js` and `vendor/chat-tx.d.ts`:
 
 ```ts
 import { createChatRenderer } from './vendor/chat-tx.js'
