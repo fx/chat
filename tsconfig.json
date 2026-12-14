@@ -17,6 +17,9 @@
       "path": "./packages/ink"
     },
     {
+      "path": "./packages/tx"
+    },
+    {
       "path": "./packages/shadcn"
     },
     {

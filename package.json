@@ -10,7 +10,7 @@
     "apps/mobile"
   ],
   "scripts": {
-    "build": "bun run --filter '@fx-/chat-core' build && bun run --filter '@fx-/chat-lines' build && bun run --filter '@fx-/chat' --filter '@fx-/chat-agent' --filter '@fx-/chat-ink' build && bun run --filter '@fx-/chat-shadcn' build",
+    "build": "bun run --filter '@fx-/chat-core' build && bun run --filter '@fx-/chat-lines' build && bun run --filter '@fx-/chat' --filter '@fx-/chat-agent' --filter '@fx-/chat-ink' build && bun run --filter '@fx-/chat-shadcn' --filter '@fx-/chat-tx' build",
     "prebuild:demo": "bun run build",
     "build:demo": "bun run --filter 'chat-demo' build",
     "typecheck": "tsc --build && tsc -p tsconfig.tools.json",

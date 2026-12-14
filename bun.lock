@@ -162,6 +162,14 @@
         "tailwindcss": "^4.0.0",
       },
     },
+    "packages/tx": {
+      "name": "@fx-/chat-tx",
+      "version": "0.1.2",
+      "devDependencies": {
+        "@fx-/chat-core": "workspace:*",
+        "@fx-/chat-lines": "workspace:*",
+      },
+    },
   },
   "packages": {
     "@adobe/css-tools": ["@adobe/css-tools@4.5.0", "", {}, "sha512-6OzddxPio9UiWTCemp4N8cYLV2ZN1ncRnV1cVGtve7dhPOtRkleRyx32GQCYSwDYgaHU3USMm84tNsvKzRCa1Q=="],
@@ -323,6 +331,8 @@
     "@fx-/chat-lines": ["@fx-/chat-lines@workspace:packages/lines"],
 
     "@fx-/chat-shadcn": ["@fx-/chat-shadcn@workspace:packages/shadcn"],
+
+    "@fx-/chat-tx": ["@fx-/chat-tx@workspace:packages/tx"],
 
     "@fx/tx": ["@fx/tx@2.0.0", "https://npm.pkg.github.com/download/@fx/tx/2.0.0/cf348884a7e5e29b17b535334020038b4fc36faa", { "dependencies": { "@types/node": "26.1.2", "@types/react": "19.3.0", "commander": "15.0.0", "ink": "8.0.0", "react": "19.3.0", "react-devtools-core": "8.0.0" }, "os": "linux", "cpu": "x64", "bin": { "tx": "dist/tx" } }, "sha512-VAdXJfXFwOF0f1JiZ7D9x8cd5Pc8mYs7WvXAgbwpDfplf51CtNT1ptTEZ40tNgV8FXWrGGNui2fym9aTBdYJrQ=="],
 
