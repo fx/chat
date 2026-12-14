@@ -1,5 +1,5 @@
 # Release `@fx-/chat-core`, `@fx-/chat-lines`, `@fx-/chat`, `@fx-/chat-agent`,
-# `@fx-/chat-ink` and `@fx-/chat-shadcn` to npm, in lockstep, and attach the
+# `@fx-/chat-ink`, `@fx-/chat-shadcn` and `@fx-/chat-tx` to npm, in lockstep, and attach the
 # reference app's signed Android APK to the GitHub release.
 #
 # release-please keeps a release pull request open on `main`; merging it tags
@@ -122,7 +122,7 @@ jobs:
       - name: Publish to npm
         run: |
           set -euo pipefail
-          for dir in packages/core packages/lines packages/chat packages/agent packages/ink packages/shadcn; do
+          for dir in packages/core packages/lines packages/chat packages/agent packages/ink packages/shadcn packages/tx; do
             rm -rf "$RUNNER_TEMP/pack" && mkdir -p "$RUNNER_TEMP/pack"
             name=$(node -p "require('./$dir/package.json').name")
             version=$(node -p "require('./$dir/package.json').version")

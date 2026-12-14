@@ -411,5 +411,5 @@ changes:
     path: changes/0051-chat-tx.md
     description: "@fx-/chat-tx renders transcripts as tx 3 screen nodes with click toggles and a theme, shipped and published to npm as one dependency-free ES module plus a self-contained .d.ts"
     spec: tx-renderer
-    status: draft
+    status: complete
     depends_on: ["0047", "0050"]

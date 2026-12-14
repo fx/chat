@@ -313,3 +313,4 @@ not in the rule.
 | 2026-12-13 | `@fx-/chat-lines` (`packages/lines`) planned: the line layer leaves `@fx-/chat-ink` | [0050-chat-lines](../../changes/0050-chat-lines.md) |
 | 2026-12-13 | `@fx-/chat-lines` implemented; published in lockstep with the next release, before `@fx-/chat-ink` | [0050-chat-lines](../../changes/0050-chat-lines.md) |
 | 2026-12-13 | `@fx-/chat-tx` (`packages/tx`) planned: tx 3 screen nodes, published as a self-contained bundle | [0051-chat-tx](../../changes/0051-chat-tx.md) |
+| 2026-12-13 | `@fx-/chat-tx` implemented; published in lockstep with the next release, after `@fx-/chat-ink` | [0051-chat-tx](../../changes/0051-chat-tx.md) |

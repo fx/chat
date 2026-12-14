@@ -10,7 +10,7 @@ ships as one dependency-free ES module plus a self-contained declaration file, p
 the other libraries, so a tx 3 plugin can vendor it and import it by relative path.
 
 **Spec:** [tx-renderer](../specs/tx-renderer/), [architecture](../specs/architecture/)
-**Status:** draft
+**Status:** complete
 **Depends On:** 0047, 0050
 
 ## Motivation
@@ -154,27 +154,27 @@ acceptance criteria, not restated here. What implementing them requires of this 
 
 ## Tasks
 
-- [ ] Add `@fx-/chat-tx` (one PR)
-  - [ ] Scaffold `packages/tx` (`package.json` with no dependencies, dev dependencies on
+- [x] Add `@fx-/chat-tx` (one PR)
+  - [x] Scaffold `packages/tx` (`package.json` with no dependencies, dev dependencies on
         `@fx-/chat-core` and `@fx-/chat-lines`, `publishConfig` public with provenance;
         `tsdown.config.ts` emitting `dist/chat-tx.js` and an inlined `dist/chat-tx.d.ts`;
         `tsconfig.json`); root `tsconfig.json` reference, root `build` script after lines and
         ink, coverage include list
-  - [ ] Node and theme types, `darkTheme`, span-to-node mapping with merging of equal runs and the
+  - [x] Node and theme types, `darkTheme`, span-to-node mapping with merging of equal runs and the
         one-space empty row; tests for every mapping rule and the dimmed-output scenario
-  - [ ] Colour normalisation: `#rrggbb` kept, `#rgb` expanded, the sixteen names, everything else
+  - [x] Colour normalisation: `#rrggbb` kept, `#rgb` expanded, the sixteen names, everything else
         absent and falling through; the colour scenario; the every-fixture `^#[0-9A-Fa-f]{6}$` test
-  - [ ] `createChatRenderer`: options and defaults, window and geometry; layout cache reuse asserted
+  - [x] `createChatRenderer`: options and defaults, window and geometry; layout cache reuse asserted
         by counting calls to a stable injected measure — none for an identical render with a fixed
         `now`, only the live message for a changed live message or a `now` in another second, every
         message after a `click` that returned `true`; pinned-scroll scenario
-  - [ ] Click ids and `click`: ids per target and detail level per the spec's table, row, JSON
+  - [x] Click ids and `click`: ids per target and detail level per the spec's table, row, JSON
         member and tool-output toggles, foreign and malformed ids, stale block ids and ids from
         another detail level, ids stable across toggles; scenarios
-  - [ ] Bundle tests against `dist/`: bare QuickJS isolate scenario; self-contained declaration
+  - [x] Bundle tests against `dist/`: bare QuickJS isolate scenario; self-contained declaration
         file type-checking a relative-import consumer fixture
-  - [ ] Release wiring: release-please `extra-files` entry, publish order in `release.yml`
-  - [ ] Specs: mark tx-renderer's status paragraph done; README package list and a short "vendor
+  - [x] Release wiring: release-please `extra-files` entry, publish order in `release.yml`
+  - [x] Specs: mark tx-renderer's status paragraph done; README package list and a short "vendor
         into a tx 3 plugin" section
 - [ ] Maintainer: bootstrap `@fx-/chat-tx` on npm (manual `0.0.0` publish, trusted publisher) before
       merging the release pull request that first contains this change

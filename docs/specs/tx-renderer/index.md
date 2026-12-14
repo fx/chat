@@ -8,7 +8,8 @@ host reports it back. It lays out with [chat-lines](../chat-lines/), so it draws
 Ink viewport draws, in the colours a tx screen node can carry. It ships as one dependency-free ES
 module and one declaration file that a tx 3 plugin vendors and imports by relative path.
 
-**Status: planned.** [0051-chat-tx](../../changes/0051-chat-tx.md) adds the package.
+**Status: implemented** in `packages/tx` by [0051-chat-tx](../../changes/0051-chat-tx.md); published
+as `@fx-/chat-tx` in lockstep with the next release.
 
 ## Background
 
@@ -237,3 +238,4 @@ cell-grid renderer), [architecture](../architecture/) (build and release).
 | Date | Change | Document |
 |------|--------|----------|
 | 2026-12-13 | Initial spec created (planned) | [0051-chat-tx](../../changes/0051-chat-tx.md) |
+| 2026-12-13 | Implemented in `packages/tx`; published as `@fx-/chat-tx` in lockstep with the next release | [0051-chat-tx](../../changes/0051-chat-tx.md) |

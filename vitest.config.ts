@@ -26,6 +26,7 @@ export default defineConfig({
         'packages/chat/src/**',
         'packages/agent/src/**',
         'packages/ink/src/**',
+        'packages/tx/src/**',
         'packages/shadcn/src/**',
         'scripts/**/*.mjs',
       ],
