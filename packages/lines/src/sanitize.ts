@@ -77,19 +77,31 @@ const cleanKeys = (keys: string[]): string[] => {
  * own property, never a prototype; a cycle is left as it is where it closes.
  */
 export function stripControlsDeep<T>(value: T): T {
-  return deep(value, new Set()) as T
+  return deep(value, pathFrom()) as T
 }
 
-function deep(value: unknown, path: Set<object>): unknown {
+/** The way down to a value: the objects above it, and whether one of them was met again below. */
+interface Path {
+  above: Set<object>
+  cycle: boolean
+}
+
+const pathFrom = (...above: object[]): Path => ({ above: new Set(above), cycle: false })
+
+function deep(value: unknown, path: Path): unknown {
   if (typeof value === 'string') return stripControls(value)
-  if (value === null || typeof value !== 'object' || path.has(value)) return value
+  if (value === null || typeof value !== 'object') return value
+  if (path.above.has(value)) {
+    path.cycle = true
+    return value
+  }
   if (!Array.isArray(value) && !isPlain(value)) return value
-  path.add(value)
+  path.above.add(value)
   try {
     const clean = (item: unknown) => deep(item, path)
     return Array.isArray(value) ? cleanList(value, clean) : cleanRecord(value, clean)
   } finally {
-    path.delete(value)
+    path.above.delete(value)
   }
 }
 
@@ -124,7 +136,9 @@ function cleanRecord(record: object, clean: (item: unknown, key: string) => unkn
 /**
  * The clean copy of each block seen, or `true` for a block that is clean as it
  * is — never the block itself: an engine that counts references (QuickJS)
- * cannot free a WeakMap entry whose value holds its own key.
+ * cannot free a WeakMap entry whose value reaches its own key. For the same
+ * reason a block that leads back to itself or its message is not remembered;
+ * its clean form also depends on the message it is reached from.
  */
 const cleanBlocks = new WeakMap<object, object | true>()
 
@@ -137,17 +151,17 @@ const cleanBlocks = new WeakMap<object, object | true>()
 export function cleanMessage<T extends { blocks: readonly unknown[] }>(message: T): T {
   const { blocks } = message
   if (!isPlain(message) || !Array.isArray(blocks)) return stripControlsDeep(message)
-  // The path `stripControlsDeep` reaches a block by, for one that refers back to it.
-  const path = new Set<object>([message, blocks])
   const cleanBlock = (block: unknown): unknown => {
-    if (block === null || typeof block !== 'object') return deep(block, path)
+    if (block === null || typeof block !== 'object') return deep(block, pathFrom())
     const known = cleanBlocks.get(block)
     if (known !== undefined) return known === true ? block : known
+    // The path `stripControlsDeep` reaches a block by.
+    const path = pathFrom(message, blocks)
     const clean = deep(block, path) as object
-    cleanBlocks.set(block, clean === block ? true : clean)
+    if (!path.cycle) cleanBlocks.set(block, clean === block ? true : clean)
     return clean
   }
   return cleanRecord(message, (item, key) =>
-    key === 'blocks' ? cleanList(blocks, cleanBlock) : deep(item, new Set([message])),
+    key === 'blocks' ? cleanList(blocks, cleanBlock) : deep(item, pathFrom(message)),
   ) as T
 }

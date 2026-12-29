@@ -205,7 +205,8 @@ describe('dist/chat-tx.js', () => {
 
 /**
  * A live message replaced on every token: finished tool calls are kept, the text is a new block
- * (of a text seen before, since markdown layouts are cached by text).
+ * (of a text seen before, since markdown layouts are cached by text), and so is a custom block that
+ * refers to itself.
  */
 const STREAM = String.raw`
 import { createChatRenderer } from './chat-tx.js'
@@ -217,7 +218,10 @@ const tools = Array.from({ length: 5 }, (_, i) => ({
 globalThis.stream = (tokens) => {
   for (let i = 0; i < tokens; i++) {
     const text = { type: 'text', id: 'x', text: i % 2 ? 'odd\x07' : 'even' }
-    const message = { id: 'a', role: 'assistant', createdAt: 1000, blocks: [...tools, text] }
+    const note = { type: 'note', id: 'n', label: 'note\x07' }
+    note.self = note
+    const blocks = [...tools, text, note]
+    const message = { id: 'a', role: 'assistant', createdAt: 1000, blocks }
     renderer.render([message], { width: 40, height: 10, now: 2000, streamingId: 'a' })
   }
   // Enough allocation to make the engine collect the cycles rendering left, so

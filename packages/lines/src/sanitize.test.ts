@@ -184,6 +184,21 @@ describe('cleanMessage', () => {
     }
   })
 
+  it('cleans a block that refers back anew under each message', () => {
+    const dirty = cyclicBlock()
+    // Clean itself, it leads to a dirty sibling through its message.
+    const parent: Message = { blocks: [] }
+    parent.blocks.push({ id: 'a', parent }, { id: 'b', text: SGR })
+    for (const { blocks } of [dirty, parent]) {
+      for (const message of [
+        { id: 'first', blocks },
+        { id: 'second', blocks: [...blocks] },
+      ]) {
+        expect(cleanMessage(message)).toStrictEqual(stripControlsDeep(message))
+      }
+    }
+  })
+
   it('keeps clean blocks, and gives a dirty one the same clean copy each time', () => {
     const clean = { id: 'a', text: 'x' }
     const dirty = { id: 'b', text: SGR }
