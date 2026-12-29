@@ -139,24 +139,29 @@ const collapse = (text: string) => text.replace(/\s+/g, ' ').trim()
 const HEAD_GROWTH = 4
 
 /**
- * `raw` with its whitespace collapsed and trimmed, or a head of that which any
- * cut to at most `cells` cuts at the same place. Given `cellsOf`, a growing
- * prefix of `raw` is collapsed until it holds such a head; without it, all is.
- * The head ends at a cluster boundary with another cluster after it: a boundary
- * (UAX #29) depends only on the text up to and including the next code point,
- * so it is one in the whole text too.
+ * `raw` with its whitespace collapsed and trimmed, after `lead` unless that
+ * leaves nothing — or a head of it all which any cut to at most `cells` cuts at
+ * the same place. Given `cellsOf`, a growing prefix of `raw` is collapsed until
+ * it holds such a head; without it, all is. The head ends at a cluster boundary
+ * with another cluster after it: a boundary (UAX #29) depends only on the text
+ * up to and including the next code point, so it is one in the whole text too.
  */
 function collapsedHead(
   raw: string,
   cells: number,
   measure: Measure,
   cellsOf: ((cluster: string) => number) | undefined,
+  lead = '',
 ): { text: string; cut: boolean } {
+  const led = (part: string) => {
+    const text = collapse(part)
+    return text && lead + text
+  }
   if (cellsOf) {
     for (let end = HEAD_GROWTH * Math.max(1, cells); end < raw.length; end *= HEAD_GROWTH) {
       // Never half a surrogate pair: the lone half is another code point.
       if (/[\uD800-\uDBFF]/.test(raw.charAt(end - 1))) end++
-      const start = collapse(raw.slice(0, end))
+      const start = led(raw.slice(0, end))
       let length = 0
       let total = 0
       let enough = false
@@ -171,7 +176,7 @@ function collapsedHead(
       if (enough) return { text: start.slice(0, length), cut: true }
     }
   }
-  return { text: collapse(raw), cut: false }
+  return { text: led(raw), cut: false }
 }
 
 /**
@@ -191,12 +196,8 @@ export function headerText(
   const cellsOf = detail && hasEscape(detail) ? undefined : summandFor(label, measure)
   const head = collapsedHead(label, cells, measure, cellsOf)
   if (head.cut || !detail) return { label: head.text, full: head.text }
-  if (!head.text) {
-    const rest = collapse(detail)
-    return { label: '', full: rest && ` ${rest}` }
-  }
-  const full = collapsedHead(`${head.text} ${detail}`, cells, measure, cellsOf)
-  return { label: head.text, full: full.text }
+  const full = collapsedHead(detail, cells, measure, cellsOf, `${head.text} `)
+  return { label: head.text, full: full.text || head.text }
 }
 
 /** Split `text` into pieces of at most `cells` each, never inside a grapheme. */

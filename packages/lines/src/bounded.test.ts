@@ -3,7 +3,8 @@
  * Bounded work: with a cached measure over the default segmenter, a cut segments
  * and measures only the text that settles it. The cutting is held to the plain
  * whole-text algorithm over tricky and generated inputs, and the work is counted
- * (clusters and code points segmented, widths measured), never timed. Everything runs with the runtime's segmenter and without one.
+ * (clusters and code points segmented, widths measured), never timed. Everything
+ * runs with the runtime's segmenter and without one.
  */
 import type { ChatMessage, ContentBlock } from '@fx-/chat-core'
 import stringWidth from 'string-width'
@@ -65,6 +66,23 @@ function segmenting(run: () => void): number {
     spy.mockRestore()
   }
   return segmented - before
+}
+
+/** How much text `run` hands to `replace`, which is what collapses whitespace. */
+function collapsing(run: () => void): number {
+  let length = 0
+  const replace = String.prototype.replace
+  const counted = function (this: string, ...args: Parameters<typeof replace>) {
+    length += this.length
+    return replace.apply(this, args)
+  }
+  const spy = vi.spyOn(String.prototype, 'replace').mockImplementation(counted as typeof replace)
+  try {
+    run()
+  } finally {
+    spy.mockRestore()
+  }
+  return length
 }
 
 // ── the reference: measure all of the text, segment all of it, then cut ──────
@@ -292,6 +310,10 @@ describe.each([
         ['read', `\u0301${'mark '.repeat(60)}`],
         ['read', `  \u0301${'\u0301'.repeat(400)}x`],
         ['', spaced],
+        ['', `\u0301${'mark '.repeat(100)}`],
+        [' \n ', `  \u0301${'\u0301'.repeat(400)}x${'y'.repeat(80)}`],
+        [' \n ', `${' \n '.repeat(300)}late ${'日本 '.repeat(80)}`],
+        ['', `${'日本 '.repeat(80)}\u001B[31m`],
         [' \n ', 'only a detail'],
         ['read', ' \n '],
         [' \n ', ' \n '],
@@ -306,9 +328,28 @@ describe.each([
       for (const [label, detail] of picked)
         for (const cells of [16, 60]) check(label, detail, cells)
       for (let i = 0; i < 500; i++) {
-        check(text(), random() < 0.7 ? text() : undefined, pick([16, 17, 24, 60]))
+        const label = random() < 0.8 ? text() : pick(['', ' \n '])
+        check(label, random() < 0.7 ? text() : undefined, pick([16, 17, 24, 60]))
       }
       expect(wrong.slice(0, 3)).toEqual([])
+    })
+
+    it.each([
+      ['a blank label', () => ' \n '],
+      ['a short label', () => 'read'],
+      ['a long label', (long: string) => long],
+    ])('collapse, segment and measure only a head of a long detail: %s', (_kind, label) => {
+      const work = [100, 10_000].map((times) => {
+        const long = 'find  every\n 日本 e\u0301 file '.repeat(times)
+        const { measure, measured } = counting(true)
+        let collapsed = 0
+        const read = segmenting(() => {
+          collapsed = collapsing(() => m.headerText(label(long), long, 20, measure))
+        })
+        return { collapsed, read, measured: measured.length }
+      })
+      expect(work[1]).toEqual(work[0])
+      expect(work[1]?.collapsed).toBeGreaterThan(0)
     })
 
     it('draw what a measure of the whole text draws, timers and counts dropped alike', () => {
