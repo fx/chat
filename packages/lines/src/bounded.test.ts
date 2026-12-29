@@ -1,9 +1,9 @@
 // @vitest-environment node
 /**
- * Bounded work: a cut costs what it keeps, not what it is given. The cutting is
- * held to the plain whole-text algorithm over tricky and generated inputs, and
- * the work is counted (clusters and code points segmented, widths measured),
- * never timed. Everything runs with the runtime's segmenter and without one.
+ * Bounded work: with a cached measure over the default segmenter, a cut segments
+ * and measures only the text that settles it. The cutting is held to the plain
+ * whole-text algorithm over tricky and generated inputs, and the work is counted
+ * (clusters and code points segmented, widths measured), never timed. Everything runs with the runtime's segmenter and without one.
  */
 import type { ChatMessage, ContentBlock } from '@fx-/chat-core'
 import stringWidth from 'string-width'
@@ -251,18 +251,21 @@ describe.each([
       expect(wrong.slice(0, 3)).toEqual([])
     })
 
-    it.each([true, false])('works only up to the cut (ASCII declared narrow: %s)', (narrow) => {
-      for (const unit of ['日e\u0301x ', 'abcdefgh', '👩\u200D👧🇩🇪-']) {
-        const work = [100, 20_000].map((times) => {
-          const { measure, measured } = counting(narrow)
-          const text = unit.repeat(times)
-          const read = segmenting(() => m.truncate(text, 20, measure))
-          return { read, measured: measured.length }
-        })
-        expect(work[1]).toEqual(work[0])
-        expect(work[1]?.read).toBeGreaterThan(0)
-      }
-    })
+    it.each([true, false])(
+      'segments and measures only up to the cut (ASCII declared narrow: %s)',
+      (narrow) => {
+        for (const unit of ['日e\u0301x ', 'abcdefgh', '👩\u200D👧🇩🇪-']) {
+          const work = [100, 20_000].map((times) => {
+            const { measure, measured } = counting(narrow)
+            const text = unit.repeat(times)
+            const read = segmenting(() => m.truncate(text, 20, measure))
+            return { read, measured: measured.length }
+          })
+          expect(work[1]).toEqual(work[0])
+          expect(work[1]?.read).toBeGreaterThan(0)
+        }
+      },
+    )
   })
 
   describe('header rows', () => {
@@ -335,7 +338,7 @@ describe.each([
       expect(wrong.slice(0, 2)).toEqual([])
     })
 
-    it('lay out a live message without reading its long titles through', () => {
+    it('lay out a live message without segmenting its long titles through', () => {
       const work = [100, 10_000].map((times) => {
         const long = 'find  every\n 日本 e\u0301 file '.repeat(times)
         const { measure, measured } = counting(true)

@@ -94,8 +94,10 @@ function summandFor(text: string, measure: Measure): ((cluster: string) => numbe
 
 /**
  * Cut `text` to at most `cells`, ending with `…` when cut. With a
- * {@link cachedMeasure} the work is bounded by the text kept, not by the
- * text's length; any other measure is asked for the whole width first.
+ * {@link cachedMeasure} over the default segmenter, text without ESC sequences
+ * is segmented and measured only until the cut is settled; past that it is only
+ * searched for an escape character. Any other measure, one that carries its own
+ * `graphemes` included, is asked for the whole width first.
  */
 export function truncate(text: string, cells: number, measure: Measure = defaultMeasure): string {
   // Text longer than `cells` in code units is too wide by its length, so its
@@ -133,15 +135,16 @@ export function truncate(text: string, cells: number, measure: Measure = default
 
 const collapse = (text: string) => text.replace(/\s+/g, ' ').trim()
 
-/** How much raw text {@link collapsedHead} reads first, per cell wanted, and how that grows. */
+/** How much raw text {@link collapsedHead} collapses first, per cell wanted, and how that grows. */
 const HEAD_GROWTH = 4
 
 /**
  * `raw` with its whitespace collapsed and trimmed, or a head of that which any
- * cut to at most `cells` cuts at the same place. A growing prefix of `raw` is
- * collapsed until it holds such a head. The head ends at a cluster boundary
- * with another cluster after it: a boundary (UAX #29) depends only on the text
- * up to and including the next code point, so it is one in the whole text too.
+ * cut to at most `cells` cuts at the same place. Given `cellsOf`, a growing
+ * prefix of `raw` is collapsed until it holds such a head; without it, all is.
+ * The head ends at a cluster boundary with another cluster after it: a boundary
+ * (UAX #29) depends only on the text up to and including the next code point,
+ * so it is one in the whole text too.
  */
 function collapsedHead(
   raw: string,
@@ -173,9 +176,11 @@ function collapsedHead(
 
 /**
  * A header's label, and its label and detail joined by a space, each with
- * whitespace collapsed — or, with a {@link cachedMeasure}, only as much of
- * them as a cut to at most `cells` can show. The detail is read after the
- * label, not on its own: one starting with a combining mark joins the space.
+ * whitespace collapsed — or, with a {@link cachedMeasure} over the default
+ * segmenter and no ESC sequences (both texts are searched for them), only as
+ * much of them as settles a cut to at most `cells`. The detail is collapsed
+ * after the label, not on its own: one starting with a combining mark joins the
+ * space.
  */
 export function headerText(
   label: string,

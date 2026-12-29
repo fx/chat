@@ -80,9 +80,10 @@ cell grid draws it is owned by [layout](./layout.md).
   width, ASCII goes through the width like all other text. Text containing an ESC or CSI character
   goes to the width whole, since stripping a sequence spans clusters.
 - With a caching measure over the default segmenter, truncating text without an ESC or CSI character
-  MUST segment and measure only as much of it as proves it too wide and fixes the cut, so the cost
-  is bounded by the cells kept, not by the text's length; the result is the same as cutting after
-  measuring the whole text. Any other measure is asked for the whole width.
+  MUST segment and measure only as much of it as proves it too wide and fixes the cut; what remains
+  over the whole text is one plain search for such a character. The result is the same as cutting
+  after measuring the whole text. Any other measure, a caching one that carries its own segmenter
+  included, is asked for the whole width.
 
 #### Scenario: An injected width is honoured for ASCII
 
@@ -90,9 +91,10 @@ cell grid draws it is owned by [layout](./layout.md).
 - **WHEN** a caching measure over it measures `abc`
 - **THEN** the result is 6.
 
-#### Scenario: A long title costs no more than its cut
+#### Scenario: A long title is not measured through
 
-- **GIVEN** a caching measure, a text of 100 words and the same words repeated 100 times
+- **GIVEN** a caching measure over the default segmenter, a text of 100 words without control
+  characters, and the same words repeated 100 times
 - **WHEN** both are truncated to 20 cells
 - **THEN** the results are equal, and as many clusters are segmented and measured for one as for the
   other.
@@ -183,4 +185,4 @@ cell grid draws it is owned by [layout](./layout.md).
 |------|--------|----------|
 | 2026-12-13 | Initial spec created (planned): line layer extracted from the ink-renderer spec; injectable segmentation, dependency-free default width, no runtime globals at load; scroll model and open-state store shared by renderers | [0050-chat-lines](../../changes/0050-chat-lines.md) |
 | 2026-12-13 | Implemented in `packages/lines`, published as `@fx-/chat-lines` in lockstep with the next release; the line layer leaves `@fx-/chat-ink` | [0050-chat-lines](../../changes/0050-chat-lines.md) |
-| 2026-12-29 | Truncation cost is bounded by the cells kept; a measure is non-negative; cleaning is remembered per block object | [0052-bounded-live-layout](../../changes/0052-bounded-live-layout.md) |
+| 2026-12-29 | With a caching measure over the default segmenter, truncating text without escape characters segments and measures only what settles the cut; a measure is non-negative; cleaning is remembered per block object | [0052-bounded-live-layout](../../changes/0052-bounded-live-layout.md) |

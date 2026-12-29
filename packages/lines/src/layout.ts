@@ -219,7 +219,7 @@ function headerRow(parts: HeaderParts, w: number, ctx: LayoutContext): LineDraft
   const fixed: Span[] = [parts.affordance, span(' ')]
   if (parts.prefix) fixed.push(parts.prefix, span(' '))
   if (parts.icon) fixed.push(span(parts.icon, { role: 'marker' }), span(' '))
-  // No cut below is wider than this, so a long label or detail is read only this far.
+  // No cut below is wider than this, so a head of a long label or detail will do.
   const { label, full } = headerText(parts.label, parts.detail, Math.max(w, LABEL_MIN), ctx.measure)
   const least = Math.min(LABEL_MIN, ctx.measure(label))
   let trailing = parts.trailing
