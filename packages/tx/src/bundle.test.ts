@@ -205,8 +205,8 @@ describe('dist/chat-tx.js', () => {
 
 /**
  * A live message replaced on every token: finished tool calls are kept, the text is a new block
- * (of a text seen before, since markdown layouts are cached by text), and so is a custom block that
- * refers to itself.
+ * (of a text seen before, since markdown layouts are cached by text), and so are two
+ * custom blocks that refer to themselves, one through a Map.
  */
 const STREAM = String.raw`
 import { createChatRenderer } from './chat-tx.js'
@@ -220,7 +220,9 @@ globalThis.stream = (tokens) => {
     const text = { type: 'text', id: 'x', text: i % 2 ? 'odd\x07' : 'even' }
     const note = { type: 'note', id: 'n', label: 'note\x07' }
     note.self = note
-    const blocks = [...tools, text, note]
+    const keyed = { type: 'note', id: 'k', label: 'keyed\x07' }
+    keyed.index = new Map([['self', keyed]])
+    const blocks = [...tools, text, note, keyed]
     const message = { id: 'a', role: 'assistant', createdAt: 1000, blocks }
     renderer.render([message], { width: 40, height: 10, now: 2000, streamingId: 'a' })
   }

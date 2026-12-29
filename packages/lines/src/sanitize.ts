@@ -80,22 +80,26 @@ export function stripControlsDeep<T>(value: T): T {
   return deep(value, pathFrom()) as T
 }
 
-/** The way down to a value: the objects above it, and whether one of them was met again below. */
+/**
+ * The way down to a value: the objects above it, and whether the walk below
+ * met anything it does not look into — one of those objects again, an object
+ * that is neither a plain one nor an array, or a function.
+ */
 interface Path {
   above: Set<object>
-  cycle: boolean
+  opaque: boolean
 }
 
-const pathFrom = (...above: object[]): Path => ({ above: new Set(above), cycle: false })
+const pathFrom = (...above: object[]): Path => ({ above: new Set(above), opaque: false })
 
 function deep(value: unknown, path: Path): unknown {
   if (typeof value === 'string') return stripControls(value)
+  if (typeof value === 'function') path.opaque = true
   if (value === null || typeof value !== 'object') return value
-  if (path.above.has(value)) {
-    path.cycle = true
+  if (path.above.has(value) || !(Array.isArray(value) || isPlain(value))) {
+    path.opaque = true
     return value
   }
-  if (!Array.isArray(value) && !isPlain(value)) return value
   path.above.add(value)
   try {
     const clean = (item: unknown) => deep(item, path)
@@ -137,8 +141,10 @@ function cleanRecord(record: object, clean: (item: unknown, key: string) => unkn
  * The clean copy of each block seen, or `true` for a block that is clean as it
  * is — never the block itself: an engine that counts references (QuickJS)
  * cannot free a WeakMap entry whose value reaches its own key. For the same
- * reason a block that leads back to itself or its message is not remembered;
- * its clean form also depends on the message it is reached from.
+ * reason a block is not remembered when it leads back to itself or its message
+ * (its clean form then also depends on that message), or holds a function or
+ * an object other than a plain one or an array, which may lead back unseen.
+ * JSON-shaped blocks hold neither.
  */
 const cleanBlocks = new WeakMap<object, object | true>()
 
@@ -158,7 +164,7 @@ export function cleanMessage<T extends { blocks: readonly unknown[] }>(message: 
     // The path `stripControlsDeep` reaches a block by.
     const path = pathFrom(message, blocks)
     const clean = deep(block, path) as object
-    if (!path.cycle) cleanBlocks.set(block, clean === block ? true : clean)
+    if (!path.opaque) cleanBlocks.set(block, clean === block ? true : clean)
     return clean
   }
   return cleanRecord(message, (item, key) =>

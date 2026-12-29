@@ -199,6 +199,27 @@ describe('cleanMessage', () => {
     }
   })
 
+  it.each<[string, (block: object) => unknown]>([
+    ['a Map', (block) => new Map([['back', block]])],
+    ['a Set', (block) => new Set([block])],
+    [
+      'a class instance',
+      (block) =>
+        new (class Holder {
+          back = block
+        })(),
+    ],
+    ['a function', (block) => () => block],
+    ['the block', (block) => block],
+  ])('does not remember a block that may lead back to itself through %s', (_name, holding) => {
+    const block: Record<string, unknown> = { id: 'a', text: SGR }
+    block.nested = [{ held: holding(block) }]
+    const message: Message = { blocks: [block] }
+    const [first, second] = [cleanMessage(message), cleanMessage(message)]
+    for (const clean of [first, second]) expect(clean).toStrictEqual(stripControlsDeep(message))
+    expect(second.blocks[0]).not.toBe(first.blocks[0])
+  })
+
   it('keeps clean blocks, and gives a dirty one the same clean copy each time', () => {
     const clean = { id: 'a', text: 'x' }
     const dirty = { id: 'b', text: SGR }
