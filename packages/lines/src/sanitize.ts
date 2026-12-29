@@ -86,29 +86,68 @@ function deep(value: unknown, path: Set<object>): unknown {
   if (!Array.isArray(value) && !isPlain(value)) return value
   path.add(value)
   try {
-    if (Array.isArray(value)) {
-      let out: unknown[] | undefined
-      value.forEach((item, i) => {
-        const next = deep(item, path)
-        if (next !== item) {
-          out ??= value.slice()
-          out[i] = next
-        }
-      })
-      return out ?? value
-    }
-    const entries = Object.entries(value)
-    const keys = cleanKeys(entries.map(([key]) => key))
-    let changed = false
-    const values = entries.map(([key, item], i) => {
-      const next = deep(item, path)
-      if (next !== item || keys[i] !== key) changed = true
-      return next
-    })
-    if (!changed) return value
-    // `fromEntries` defines own data properties, so `__proto__` stays a key.
-    return Object.fromEntries(keys.map((key, i) => [key, values[i]]))
+    const clean = (item: unknown) => deep(item, path)
+    return Array.isArray(value) ? cleanList(value, clean) : cleanRecord(value, clean)
   } finally {
     path.delete(value)
   }
+}
+
+/** `list` with `clean` applied to every item; the same list when none changes. */
+function cleanList(list: unknown[], clean: (item: unknown) => unknown): unknown[] {
+  let out: unknown[] | undefined
+  list.forEach((item, i) => {
+    const next = clean(item)
+    if (next !== item) {
+      out ??= list.slice()
+      out[i] = next
+    }
+  })
+  return out ?? list
+}
+
+/** `record` with clean keys and `clean` applied to every value; the same record when none changes. */
+function cleanRecord(record: object, clean: (item: unknown, key: string) => unknown): object {
+  const entries = Object.entries(record)
+  const keys = cleanKeys(entries.map(([key]) => key))
+  let changed = false
+  const values = entries.map(([key, item], i) => {
+    const next = clean(item, key)
+    if (next !== item || keys[i] !== key) changed = true
+    return next
+  })
+  if (!changed) return record
+  // `fromEntries` defines own data properties, so `__proto__` stays a key.
+  return Object.fromEntries(keys.map((key, i) => [key, values[i]]))
+}
+
+/**
+ * The clean copy of each block seen, or `true` for a block that is clean as it
+ * is — never the block itself: an engine that counts references (QuickJS)
+ * cannot free a WeakMap entry whose value holds its own key.
+ */
+const cleanBlocks = new WeakMap<object, object | true>()
+
+/**
+ * {@link stripControlsDeep} for a message being laid out, remembering each
+ * block's result by the block object: a live message replaced on every token
+ * keeps its finished blocks, and only the changed ones are scanned again. So a
+ * block, like a message, is replaced and never mutated in place.
+ */
+export function cleanMessage<T extends { blocks: readonly unknown[] }>(message: T): T {
+  const { blocks } = message
+  if (!isPlain(message) || !Array.isArray(blocks)) return stripControlsDeep(message)
+  // The path `stripControlsDeep` reaches a block by, for one that refers back to it.
+  const path = new Set<object>([message, blocks])
+  const cleanBlock = (block: unknown): unknown => {
+    if (block === null || typeof block !== 'object') return deep(block, path)
+    const known = cleanBlocks.get(block)
+    if (known !== undefined) return known === true ? block : known
+    const clean = deep(block, path) as object
+    cleanBlocks.set(block, clean === block ? true : clean)
+    return clean
+  }
+  return cleanRecord(message, (item, key) =>
+    key === 'blocks' ? cleanList(blocks, cleanBlock) : deep(item, new Set([message])),
+  ) as T
 }

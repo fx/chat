@@ -1,13 +1,13 @@
 // @vitest-environment node
-import type { ChatMessage } from '@fx-/chat-core'
+import type { ChatMessage, ContentBlock } from '@fx-/chat-core'
 import { describe, expect, it } from 'vitest'
 import { compactFrame, threadedFrame } from './frames'
 import { layoutImage } from './images'
-import { type LayoutContext, footerSpans, plainMarkdownLayout } from './layout'
+import { type LayoutContext, footerSpans, layoutMessage, plainMarkdownLayout } from './layout'
 import { terminalMarkdown } from './markdown'
 import { defaultMeasure } from './measure'
 import { lineText } from './model'
-import { stripControls, stripControlsDeep } from './sanitize'
+import { cleanMessage, stripControls, stripControlsDeep } from './sanitize'
 import { plainTheme } from './test-helpers'
 import { plainGlyphs } from './theme'
 import { layoutTranscript } from './transcript'
@@ -134,6 +134,101 @@ describe('stripControlsDeep', () => {
     const shared = { s: SGR }
     const twice = stripControlsDeep([shared, shared])
     expect(twice).toEqual([{ s: 'red' }, { s: 'red' }])
+  })
+})
+
+describe('cleanMessage', () => {
+  type Message = { blocks: unknown[] }
+  const cyclicBlock = (): Message => {
+    const block: Record<string, unknown> = { id: 'a', text: SGR }
+    const message = { id: 'm', blocks: [block] }
+    Object.assign(block, { self: block, parent: message, siblings: message.blocks })
+    return message
+  }
+  const shared = { id: 's', text: SGR }
+  const cases: Record<string, () => unknown> = {
+    clean: () => ({ id: 'm', role: 'assistant', blocks: [{ type: 'text', id: 'a', text: 'x' }] }),
+    'one dirty block': () => ({ id: 'm', blocks: [{ id: 'a', text: SGR }, { id: 'b' }], z: 1 }),
+    'a dirty field': () => ({ id: `m${BEL}`, blocks: [{ id: 'a' }], outcome: { message: SGR } }),
+    'dirty keys': () => ({ id: 'm', [`k${BEL}`]: 1, k: 2, blocks: [{ [`q${BEL}`]: 2, q: 1 }] }),
+    'a key that cleans to blocks': () => ({ [`blocks${BEL}`]: SGR, blocks: [{ text: SGR }] }),
+    'a __proto__ key': () =>
+      JSON.parse(
+        `{"__proto__":{"a":"${'\\u001b'}[1mz"},"blocks":[{"__proto__":{"b":"${'\\u0007'}z"}}]}`,
+      ),
+    'blocks reached twice': () => ({ blocks: [shared, shared], also: [shared] }),
+    'entries that are no objects': () => ({ blocks: [SGR, null, 7, 'x', new Map([['k', SGR]])] }),
+    'a list in the blocks': () => ({ blocks: [[SGR], ['x']] }),
+    'a block referring back': cyclicBlock,
+    'blocks under another key': () => {
+      const blocks = [{ text: SGR }]
+      return { same: blocks, blocks }
+    },
+    'no block list': () => ({ id: SGR, blocks: { 0: SGR } }),
+    'no blocks': () => ({ id: SGR }),
+    'a class instance': () =>
+      new (class {
+        blocks = [{ text: SGR }]
+      })(),
+    'no prototype': () => Object.assign(Object.create(null), { blocks: [{ text: SGR }] }),
+  }
+
+  it.each(Object.entries(cases))('returns what stripControlsDeep does: %s', (_name, make) => {
+    const message = make() as Message
+    const whole = stripControlsDeep(message)
+    // Twice, so remembered blocks are read back too.
+    for (const clean of [cleanMessage(message), cleanMessage(message)]) {
+      expect(clean).toStrictEqual(whole)
+      expect(Object.keys(clean)).toEqual(Object.keys(whole))
+      expect(clean === message).toBe(whole === message)
+    }
+  })
+
+  it('keeps clean blocks, and gives a dirty one the same clean copy each time', () => {
+    const clean = { id: 'a', text: 'x' }
+    const dirty = { id: 'b', text: SGR }
+    const first = cleanMessage({ id: 'm', blocks: [clean, dirty] })
+    const second = cleanMessage({ id: 'm', n: 2, blocks: [clean, dirty] })
+    expect(first.blocks[0]).toBe(clean)
+    expect(first.blocks[1]).toEqual({ id: 'b', text: 'red' })
+    expect(second.blocks[1]).toBe(first.blocks[1])
+    expect(dirty.text).toBe(SGR)
+  })
+})
+
+describe('scans per layout', () => {
+  /** A block with a field only the cleaning reads, counting the reads. */
+  const counted = (block: ContentBlock) => {
+    let scans = 0
+    Object.defineProperty(block, 'probe', {
+      enumerable: true,
+      get: () => {
+        scans++
+        return 'x'
+      },
+    })
+    return { block, scans: () => scans }
+  }
+  const finished = () =>
+    counted({ type: 'tool_call', id: 't', name: 'read', arguments: {}, status: 'success' })
+  const streaming = (text: string) => counted({ type: 'text', id: 'x', text })
+  const message = (blocks: ContentBlock[]): ChatMessage => ({
+    id: 'a',
+    role: 'assistant',
+    createdAt: 1000,
+    blocks,
+  })
+
+  it('scans a block once per layout, and a kept block of a replaced message not at all', () => {
+    const live = ctx({ isActive: () => true })
+    const tool = finished()
+    const start = streaming('Hel')
+    layoutMessage(message([tool.block, start.block]), live)
+    expect([tool.scans(), start.scans()]).toEqual([1, 1])
+    const next = streaming(`Hello${BEL}`)
+    const lines = layoutMessage(message([tool.block, next.block]), live)
+    expect([tool.scans(), next.scans()]).toEqual([1, 1])
+    expect(hasControl(lines.map(lineText).join('\n'))).toBe(false)
   })
 })
 

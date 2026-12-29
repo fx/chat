@@ -35,7 +35,7 @@ import {
 import { layoutJson, looksLikeJson, parseLooseJson } from '@fx-/chat-core/json'
 import { type Measure, headerText, truncate, wrapLines } from './measure'
 import { type Line, type LineTarget, type Span, span } from './model'
-import { stripControls, stripControlsDeep } from './sanitize'
+import { cleanMessage, stripControls } from './sanitize'
 import type { Appearance, Glyphs, Theme, ThemeRole } from './theme'
 
 /** A line before its owner is assigned. */
@@ -599,9 +599,18 @@ export function layoutBody(
   w: number,
   ctx: LayoutContext,
 ): LineDraft[] {
-  const live = ctx.isActive(original)
   // Content enters the line model here, cleaned before anything measures it.
-  const message = stripControlsDeep(original)
+  return bodyLines(original, cleanMessage(original), w, ctx)
+}
+
+/** The body of `message`, the clean form of `original` (which host callbacks see). */
+function bodyLines(
+  original: RenderableMessage,
+  message: RenderableMessage,
+  w: number,
+  ctx: LayoutContext,
+): LineDraft[] {
+  const live = ctx.isActive(original)
   const plan = planMessage(message, {
     isActive: live,
     activityPlacement: ctx.placement,
@@ -684,8 +693,16 @@ export function layoutBody(
 
 /** The footer spans of a message: planned facts with injected glyphs, then hints. */
 export function footerSpans(original: RenderableMessage, ctx: LayoutContext): Span[] | undefined {
+  return footerOf(original, cleanMessage(original), ctx)
+}
+
+/** The footer of `message`, the clean form of `original` (which host callbacks see). */
+function footerOf(
+  original: RenderableMessage,
+  message: RenderableMessage,
+  ctx: LayoutContext,
+): Span[] | undefined {
   const live = ctx.isActive(original)
-  const message = stripControlsDeep(original)
   const plan = planMessage(message, { isActive: live })
   const shows = showsSomething(message)
   if (!(plan.showFooter || (live && ctx.liveFooter && shows))) return undefined
@@ -726,13 +743,13 @@ export function layoutMessage(
   next?: RenderableMessage,
 ): Line[] {
   const live = ctx.isActive(original)
-  const message = stripControlsDeep(original)
+  const message = cleanMessage(original)
   // Host callbacks see the message they were handed; the frame draws the clean one.
   const inner = ctx.frame.innerWidth(message, ctx.width)
-  const footer = footerSpans(original, ctx)
+  const footer = footerOf(original, message, ctx)
   const drafts = ctx.frame.layout({
     message,
-    body: layoutBody(original, inner, ctx),
+    body: bodyLines(original, message, inner, ctx),
     ...(footer ? { footer } : {}),
     shows: message.role !== 'assistant' || showsSomething(message),
     nextShows: next !== undefined && next.role === 'assistant' && showsSomething(next),
