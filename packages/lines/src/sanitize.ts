@@ -77,38 +77,97 @@ const cleanKeys = (keys: string[]): string[] => {
  * own property, never a prototype; a cycle is left as it is where it closes.
  */
 export function stripControlsDeep<T>(value: T): T {
-  return deep(value, new Set()) as T
+  return deep(value, pathFrom()) as T
 }
 
-function deep(value: unknown, path: Set<object>): unknown {
+/**
+ * The way down to a value: the objects above it, and whether the walk below
+ * met anything it does not look into — one of those objects again, an object
+ * that is neither a plain one nor an array, or a function.
+ */
+interface Path {
+  above: Set<object>
+  opaque: boolean
+}
+
+const pathFrom = (...above: object[]): Path => ({ above: new Set(above), opaque: false })
+
+function deep(value: unknown, path: Path): unknown {
   if (typeof value === 'string') return stripControls(value)
-  if (value === null || typeof value !== 'object' || path.has(value)) return value
-  if (!Array.isArray(value) && !isPlain(value)) return value
-  path.add(value)
-  try {
-    if (Array.isArray(value)) {
-      let out: unknown[] | undefined
-      value.forEach((item, i) => {
-        const next = deep(item, path)
-        if (next !== item) {
-          out ??= value.slice()
-          out[i] = next
-        }
-      })
-      return out ?? value
-    }
-    const entries = Object.entries(value)
-    const keys = cleanKeys(entries.map(([key]) => key))
-    let changed = false
-    const values = entries.map(([key, item], i) => {
-      const next = deep(item, path)
-      if (next !== item || keys[i] !== key) changed = true
-      return next
-    })
-    if (!changed) return value
-    // `fromEntries` defines own data properties, so `__proto__` stays a key.
-    return Object.fromEntries(keys.map((key, i) => [key, values[i]]))
-  } finally {
-    path.delete(value)
+  if (typeof value === 'function') path.opaque = true
+  if (value === null || typeof value !== 'object') return value
+  if (path.above.has(value) || !(Array.isArray(value) || isPlain(value))) {
+    path.opaque = true
+    return value
   }
+  path.above.add(value)
+  try {
+    const clean = (item: unknown) => deep(item, path)
+    return Array.isArray(value) ? cleanList(value, clean) : cleanRecord(value, clean)
+  } finally {
+    path.above.delete(value)
+  }
+}
+
+/** `list` with `clean` applied to every item; the same list when none changes. */
+function cleanList(list: unknown[], clean: (item: unknown) => unknown): unknown[] {
+  let out: unknown[] | undefined
+  list.forEach((item, i) => {
+    const next = clean(item)
+    if (next !== item) {
+      out ??= list.slice()
+      out[i] = next
+    }
+  })
+  return out ?? list
+}
+
+/** `record` with clean keys and `clean` applied to every value; the same record when none changes. */
+function cleanRecord(record: object, clean: (item: unknown, key: string) => unknown): object {
+  const entries = Object.entries(record)
+  const keys = cleanKeys(entries.map(([key]) => key))
+  let changed = false
+  const values = entries.map(([key, item], i) => {
+    const next = clean(item, key)
+    if (next !== item || keys[i] !== key) changed = true
+    return next
+  })
+  if (!changed) return record
+  // `fromEntries` defines own data properties, so `__proto__` stays a key.
+  return Object.fromEntries(keys.map((key, i) => [key, values[i]]))
+}
+
+/**
+ * The clean copy of each block seen, or `true` for a block that is clean as it
+ * is — never the block itself: an engine that counts references (QuickJS)
+ * cannot free a WeakMap entry whose value reaches its own key. For the same
+ * reason a block is not remembered when it leads back to itself or its message
+ * (its clean form then also depends on that message), or holds a function or
+ * an object other than a plain one or an array, which may lead back unseen.
+ * JSON-shaped blocks hold neither.
+ */
+const cleanBlocks = new WeakMap<object, object | true>()
+
+/**
+ * {@link stripControlsDeep} for a message being laid out, remembering each
+ * block's result by the block object: a live message replaced on every token
+ * keeps its finished blocks, and only the changed ones are scanned again. So a
+ * block, like a message, is replaced and never mutated in place.
+ */
+export function cleanMessage<T extends { blocks: readonly unknown[] }>(message: T): T {
+  const { blocks } = message
+  if (!isPlain(message) || !Array.isArray(blocks)) return stripControlsDeep(message)
+  const cleanBlock = (block: unknown): unknown => {
+    if (block === null || typeof block !== 'object') return deep(block, pathFrom())
+    const known = cleanBlocks.get(block)
+    if (known !== undefined) return known === true ? block : known
+    // The path `stripControlsDeep` reaches a block by.
+    const path = pathFrom(message, blocks)
+    const clean = deep(block, path) as object
+    if (!path.opaque) cleanBlocks.set(block, clean === block ? true : clean)
+    return clean
+  }
+  return cleanRecord(message, (item, key) =>
+    key === 'blocks' ? cleanList(blocks, cleanBlock) : deep(item, pathFrom(message)),
+  ) as T
 }

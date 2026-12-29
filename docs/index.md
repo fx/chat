@@ -73,3 +73,4 @@
 | 0049 | [Android Release APK](changes/0049-android-release-apk.md) | [Mobile App](specs/mobile-app/) | complete | 0021, 0047 |
 | 0050 | [Chat Lines](changes/0050-chat-lines.md) | [Chat Lines](specs/chat-lines/) | complete | 0028, 0029, 0047 |
 | 0051 | [Chat tx Renderer](changes/0051-chat-tx.md) | [tx Renderer](specs/tx-renderer/) | complete | 0047, 0050 |
+| 0052 | [Bounded Live Layout](changes/0052-bounded-live-layout.md) | [Chat Lines](specs/chat-lines/) | complete | 0050 |

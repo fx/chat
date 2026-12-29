@@ -413,3 +413,10 @@ changes:
     spec: tx-renderer
     status: complete
     depends_on: ["0047", "0050"]
+  - id: "0052"
+    name: bounded-live-layout
+    path: changes/0052-bounded-live-layout.md
+    description: "With a cached measure over the default segmenter, cuts and header rows of text without escape characters segment and measure only what settles the cut (plus one search for such a character); control stripping runs once per layout and is remembered per block object"
+    spec: chat-lines
+    status: complete
+    depends_on: ["0050"]

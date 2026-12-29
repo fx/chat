@@ -41,8 +41,11 @@ renderer draws from a laid-out **line model**.
   markdown layout, the measure, the image hook and the custom block layouts). Plain values (facts,
   hints, accent) count by value; the glyph set and injected functions count by identity, so hosts
   SHOULD pass stable ones (a new one lays every message out again). Finished messages MUST NOT be
-  laid out again when only the live message changes. Hosts that mutate messages in place give a
-  changed message a new identity.
+  laid out again when only the live message changes. Messages and their blocks MUST be replaced,
+  never mutated in place: a changed message is a new object, and so is each changed block, while
+  unchanged blocks SHOULD keep their identity. Cleaning (see
+  [Content Safety](./index.md#content-safety)) is remembered per block object, so a block mutated
+  in place may be drawn stale or uncleaned.
 - **Frames are injected.** The message frame — what surrounds a user message and an answer (box,
   gutter, footer corner, separators) — MUST be a replaceable layout slot. The package ships two:
   `compact` (the default: role glyph, rows, footer line) and an OPTIONAL `threaded` frame (user

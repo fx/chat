@@ -33,9 +33,9 @@ import {
   toolResultText,
 } from '@fx-/chat-core'
 import { layoutJson, looksLikeJson, parseLooseJson } from '@fx-/chat-core/json'
-import { type Measure, truncate, wrapLines } from './measure'
+import { type Measure, headerText, truncate, wrapLines } from './measure'
 import { type Line, type LineTarget, type Span, span } from './model'
-import { stripControls, stripControlsDeep } from './sanitize'
+import { cleanMessage, stripControls } from './sanitize'
 import type { Appearance, Glyphs, Theme, ThemeRole } from './theme'
 
 /** A line before its owner is assigned. */
@@ -219,7 +219,8 @@ function headerRow(parts: HeaderParts, w: number, ctx: LayoutContext): LineDraft
   const fixed: Span[] = [parts.affordance, span(' ')]
   if (parts.prefix) fixed.push(parts.prefix, span(' '))
   if (parts.icon) fixed.push(span(parts.icon, { role: 'marker' }), span(' '))
-  const label = parts.label.replace(/\s+/g, ' ').trim()
+  // No cut below is wider than this, so a head of a long label or detail will do.
+  const { label, full } = headerText(parts.label, parts.detail, Math.max(w, LABEL_MIN), ctx.measure)
   const least = Math.min(LABEL_MIN, ctx.measure(label))
   let trailing = parts.trailing
   let after = parts.after ?? []
@@ -233,8 +234,6 @@ function headerRow(parts: HeaderParts, w: number, ctx: LayoutContext): LineDraft
   if (room() < least) after = []
   const tail = tailOf()
   const budget = Math.max(1, room())
-  const detail = parts.detail ? parts.detail.replace(/\s+/g, ' ').trim() : undefined
-  const full = detail ? `${label} ${detail}` : label
   const cut = truncate(full, budget, ctx.measure)
   const labelPart = cut.slice(0, Math.min(label.length, cut.length))
   const detailPart = cut.slice(labelPart.length)
@@ -450,13 +449,14 @@ function blockLines(block: RenderableBlock, b: BodyContext): LineDraft[] {
         b.width,
         ctx,
       )
+      // Collapsed and finished, none of the text is drawn, so none is wrapped.
+      if (!open && !live) return [header]
       const text = wrapped(core.text, Math.max(1, b.width - 2), ctx.measure, {
         role: 'muted',
         italic: true,
       })
-      if (open) return [header, ...indent(text, 2)]
       // Collapsed and live: the last 3 lines of the thinking so far.
-      return live ? [header, ...indent(text.slice(-3), 2)] : [header]
+      return [header, ...indent(open ? text : text.slice(-3), 2)]
     }
     case 'tool_call':
       return toolRow(core, b)
@@ -599,9 +599,18 @@ export function layoutBody(
   w: number,
   ctx: LayoutContext,
 ): LineDraft[] {
-  const live = ctx.isActive(original)
   // Content enters the line model here, cleaned before anything measures it.
-  const message = stripControlsDeep(original)
+  return bodyLines(original, cleanMessage(original), w, ctx)
+}
+
+/** The body of `message`, the clean form of `original` (which host callbacks see). */
+function bodyLines(
+  original: RenderableMessage,
+  message: RenderableMessage,
+  w: number,
+  ctx: LayoutContext,
+): LineDraft[] {
+  const live = ctx.isActive(original)
   const plan = planMessage(message, {
     isActive: live,
     activityPlacement: ctx.placement,
@@ -684,8 +693,16 @@ export function layoutBody(
 
 /** The footer spans of a message: planned facts with injected glyphs, then hints. */
 export function footerSpans(original: RenderableMessage, ctx: LayoutContext): Span[] | undefined {
+  return footerOf(original, cleanMessage(original), ctx)
+}
+
+/** The footer of `message`, the clean form of `original` (which host callbacks see). */
+function footerOf(
+  original: RenderableMessage,
+  message: RenderableMessage,
+  ctx: LayoutContext,
+): Span[] | undefined {
   const live = ctx.isActive(original)
-  const message = stripControlsDeep(original)
   const plan = planMessage(message, { isActive: live })
   const shows = showsSomething(message)
   if (!(plan.showFooter || (live && ctx.liveFooter && shows))) return undefined
@@ -726,13 +743,13 @@ export function layoutMessage(
   next?: RenderableMessage,
 ): Line[] {
   const live = ctx.isActive(original)
-  const message = stripControlsDeep(original)
+  const message = cleanMessage(original)
   // Host callbacks see the message they were handed; the frame draws the clean one.
   const inner = ctx.frame.innerWidth(message, ctx.width)
-  const footer = footerSpans(original, ctx)
+  const footer = footerOf(original, message, ctx)
   const drafts = ctx.frame.layout({
     message,
-    body: layoutBody(original, inner, ctx),
+    body: bodyLines(original, message, inner, ctx),
     ...(footer ? { footer } : {}),
     shows: message.role !== 'assistant' || showsSomething(message),
     nextShows: next !== undefined && next.role === 'assistant' && showsSomething(next),

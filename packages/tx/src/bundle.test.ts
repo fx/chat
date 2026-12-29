@@ -203,6 +203,59 @@ describe('dist/chat-tx.js', () => {
   })
 })
 
+/**
+ * A live message replaced on every token: finished tool calls are kept, the text is a new block
+ * (of a text seen before, since markdown layouts are cached by text), and so are two
+ * custom blocks that refer to themselves, one through a Map.
+ */
+const STREAM = String.raw`
+import { createChatRenderer } from './chat-tx.js'
+
+const renderer = createChatRenderer()
+const tools = Array.from({ length: 5 }, (_, i) => ({
+  type: 'tool_call', id: 't' + i, name: 'read', arguments: { path: 'f' + i }, status: 'success',
+}))
+globalThis.stream = (tokens) => {
+  for (let i = 0; i < tokens; i++) {
+    const text = { type: 'text', id: 'x', text: i % 2 ? 'odd\x07' : 'even' }
+    const note = { type: 'note', id: 'n', label: 'note\x07' }
+    note.self = note
+    const keyed = { type: 'note', id: 'k', label: 'keyed\x07' }
+    keyed.index = new Map([['self', keyed]])
+    const blocks = [...tools, text, note, keyed]
+    const message = { id: 'a', role: 'assistant', createdAt: 1000, blocks }
+    renderer.render([message], { width: 40, height: 10, now: 2000, streamingId: 'a' })
+  }
+  // Enough allocation to make the engine collect the cycles rendering left, so
+  // what stays counted is what cannot be freed.
+  Array.from({ length: 50000 }, () => ({}))
+}
+`
+
+describe('memory of a streaming host', () => {
+  // QuickJS counts references: a WeakMap entry that reaches its own key is never freed.
+  it('frees the blocks of replaced messages in QuickJS', async () => {
+    const engine = await newQuickJSWASMModuleFromVariant(quickjs)
+    const objectsAfter = (tokens: number): number => {
+      const runtime = engine.newRuntime()
+      runtime.setModuleLoader(() => MODULE)
+      const vm = runtime.newContext()
+      try {
+        evaluate(vm, STREAM, 'stream.js', true).dispose()
+        evaluate(vm, `stream(${tokens})`, 'tokens.js').dispose()
+        const usage = runtime.computeMemoryUsage()
+        const { obj_count } = vm.dump(usage) as { obj_count: number }
+        usage.dispose()
+        return obj_count
+      } finally {
+        vm.dispose()
+        runtime.dispose()
+      }
+    }
+    expect(objectsAfter(500) - objectsAfter(100)).toBeLessThan(50)
+  })
+})
+
 const CONSUMER = String.raw`
 import {
   type ChatRenderer,
