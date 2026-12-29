@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/fx/chat/compare/v0.2.0...v0.2.1) (2026-12-29)
+
+
+### Performance Improvements
+
+* **lines:** bound the work of laying out long tool titles and finished blocks ([#58](https://github.com/fx/chat/issues/58)) ([bc251e2](https://github.com/fx/chat/commit/bc251e24e737edd5f4ab603d16ebad70e8ac3eca))
+
 ## [0.2.0](https://github.com/fx/chat/compare/v0.1.2...v0.2.0) (2026-12-14)
 
 
