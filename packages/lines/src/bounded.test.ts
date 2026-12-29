@@ -284,6 +284,22 @@ describe.each([
         }
       },
     )
+
+    it.each([true, false])('reads a long text that fits only once (ASCII narrow: %s)', (narrow) => {
+      for (const text of [`a${'\u200B'.repeat(5000)}`, `日${'e\u0301'.repeat(15)}`]) {
+        const [cut, whole] = [counting(narrow), counting(narrow)]
+        let [kept, cells] = ['', 0]
+        const cutReads = segmenting(() => {
+          kept = m.truncate(text, 20, cut.measure)
+        })
+        const wholeReads = segmenting(() => {
+          cells = whole.measure(text)
+        })
+        expect([kept, cells <= 20]).toEqual([text, true])
+        expect(cutReads).toBeLessThanOrEqual(wholeReads)
+        expect(cut.measured).toEqual(whole.measured)
+      }
+    })
   })
 
   describe('header rows', () => {
