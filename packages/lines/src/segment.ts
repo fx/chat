@@ -11,8 +11,15 @@
 /** Splits text into grapheme clusters. */
 export type Segment = (text: string) => string[]
 
-/** A segmenter: every cluster, or only the first (so a long text is not segmented whole). */
+/**
+ * Hands `text`'s clusters to `visit` one at a time until it returns true, segmenting no further.
+ * A visitor rather than a generator: some runtimes run generators slowly.
+ */
+type Walk = (text: string, visit: (cluster: string) => boolean) => void
+
+/** A segmenter: every cluster, only the first, or as many as a visitor wants. */
 export interface Segmenter {
+  walk: Walk
   all: Segment
   first(text: string): string
 }
@@ -111,17 +118,14 @@ function advance(state: State, kind: Kind, char: string, boundary: boolean): Sta
   return { prev: kind, pictographic, regional }
 }
 
-/** Grapheme clusters of `text` by the built-in rules (no `Intl` needed). */
-export function fallbackGraphemes(text: string, limit = Number.POSITIVE_INFINITY): string[] {
-  const clusters: string[] = []
+const fallbackWalk: Walk = (text, visit) => {
   let current = ''
   let state: State | undefined
   for (const char of text) {
     const kind = kindOf(char)
     const boundary = state === undefined || breaksBefore(state, kind, char)
     if (boundary && current) {
-      clusters.push(current)
-      if (clusters.length >= limit) return clusters
+      if (visit(current)) return
       current = ''
     }
     current += char
@@ -132,14 +136,28 @@ export function fallbackGraphemes(text: string, limit = Number.POSITIVE_INFINITY
       boundary,
     )
   }
-  if (current) clusters.push(current)
+  if (current) visit(current)
+}
+
+/** The clusters `walk` finds in `text`, up to `limit`. */
+function collect(walk: Walk, text: string, limit = Number.POSITIVE_INFINITY): string[] {
+  const clusters: string[] = []
+  walk(text, (cluster) => clusters.push(cluster) >= limit)
   return clusters
 }
 
-const builtIn: Segmenter = {
-  all: (text) => fallbackGraphemes(text),
-  first: (text) => fallbackGraphemes(text, 1)[0] ?? '',
+const segmenter = (walk: Walk): Segmenter => ({
+  walk,
+  all: (text) => collect(walk, text),
+  first: (text) => collect(walk, text, 1)[0] ?? '',
+})
+
+/** Grapheme clusters of `text` by the built-in rules (no `Intl` needed). */
+export function fallbackGraphemes(text: string, limit = Number.POSITIVE_INFINITY): string[] {
+  return collect(fallbackWalk, text, limit)
 }
+
+const builtIn: Segmenter = segmenter(fallbackWalk)
 
 interface IntlLike {
   Segmenter?: new () => { segment(text: string): Iterable<{ segment: string }> }
@@ -150,13 +168,9 @@ export function segmenterFor(intl: IntlLike | undefined): Segmenter {
   const Native = intl?.Segmenter
   if (typeof Native !== 'function') return builtIn
   const native = new Native()
-  return {
-    all: (text) => Array.from(native.segment(text), (s) => s.segment),
-    first: (text) => {
-      for (const { segment } of native.segment(text)) return segment
-      return ''
-    },
-  }
+  return segmenter((text, visit) => {
+    for (const { segment } of native.segment(text)) if (visit(segment)) return
+  })
 }
 
 let resolved: Segmenter | undefined

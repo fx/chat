@@ -33,7 +33,7 @@ import {
   toolResultText,
 } from '@fx-/chat-core'
 import { layoutJson, looksLikeJson, parseLooseJson } from '@fx-/chat-core/json'
-import { type Measure, truncate, wrapLines } from './measure'
+import { type Measure, headerText, truncate, wrapLines } from './measure'
 import { type Line, type LineTarget, type Span, span } from './model'
 import { stripControls, stripControlsDeep } from './sanitize'
 import type { Appearance, Glyphs, Theme, ThemeRole } from './theme'
@@ -219,7 +219,8 @@ function headerRow(parts: HeaderParts, w: number, ctx: LayoutContext): LineDraft
   const fixed: Span[] = [parts.affordance, span(' ')]
   if (parts.prefix) fixed.push(parts.prefix, span(' '))
   if (parts.icon) fixed.push(span(parts.icon, { role: 'marker' }), span(' '))
-  const label = parts.label.replace(/\s+/g, ' ').trim()
+  // No cut below is wider than this, so a long label or detail is read only this far.
+  const { label, full } = headerText(parts.label, parts.detail, Math.max(w, LABEL_MIN), ctx.measure)
   const least = Math.min(LABEL_MIN, ctx.measure(label))
   let trailing = parts.trailing
   let after = parts.after ?? []
@@ -233,8 +234,6 @@ function headerRow(parts: HeaderParts, w: number, ctx: LayoutContext): LineDraft
   if (room() < least) after = []
   const tail = tailOf()
   const budget = Math.max(1, room())
-  const detail = parts.detail ? parts.detail.replace(/\s+/g, ' ').trim() : undefined
-  const full = detail ? `${label} ${detail}` : label
   const cut = truncate(full, budget, ctx.measure)
   const labelPart = cut.slice(0, Math.min(label.length, cut.length))
   const detailPart = cut.slice(labelPart.length)
@@ -450,13 +449,14 @@ function blockLines(block: RenderableBlock, b: BodyContext): LineDraft[] {
         b.width,
         ctx,
       )
+      // Collapsed and finished, none of the text is drawn, so none is wrapped.
+      if (!open && !live) return [header]
       const text = wrapped(core.text, Math.max(1, b.width - 2), ctx.measure, {
         role: 'muted',
         italic: true,
       })
-      if (open) return [header, ...indent(text, 2)]
       // Collapsed and live: the last 3 lines of the thinking so far.
-      return live ? [header, ...indent(text.slice(-3), 2)] : [header]
+      return [header, ...indent(open ? text : text.slice(-3), 2)]
     }
     case 'tool_call':
       return toolRow(core, b)

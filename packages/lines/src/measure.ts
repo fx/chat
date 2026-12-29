@@ -7,10 +7,23 @@
 import { type Segment, defaultSegmenter } from './segment'
 import { defaultWidth } from './width'
 
-/** Text → cells, optionally carrying the grapheme segmentation that matches it. */
+/**
+ * Text → a non-negative number of cells, optionally carrying the grapheme
+ * segmentation that matches it.
+ */
 export type Measure = ((text: string) => number) & { readonly graphemes?: Segment | undefined }
 
 const PRINTABLE_ASCII = /^[\u0020-\u007E]*$/
+
+/**
+ * The cells of one cluster, for each {@link cachedMeasure} that segments with
+ * the default segmenter: text without ESC sequences measures the sum of these
+ * — or, with `asciiNarrow` and only printable ASCII, its length. Knowing how
+ * the total is made lets a cut stop as soon as the text is proven too wide.
+ */
+const summands = new WeakMap<Measure, (cluster: string) => number>()
+
+const hasEscape = (text: string) => text.includes('\u001B') || text.includes('\u009B')
 
 /**
  * `width`'s results (default: {@link defaultWidth}), with each distinct
@@ -31,22 +44,27 @@ export function cachedMeasure(
 ): Measure {
   const cache = new Map<string, number>()
   const segment = width.graphemes
+  const cellsOf = (cluster: string) => {
+    let cells = cache.get(cluster)
+    if (cells === undefined) {
+      cells = width(cluster)
+      if (cache.size >= limit) cache.clear()
+      cache.set(cluster, cells)
+    }
+    return cells
+  }
   const measure = (text: string) => {
     if (asciiNarrow && PRINTABLE_ASCII.test(text)) return text.length
-    if (text.includes('\u001B') || text.includes('\u009B')) return width(text)
+    if (hasEscape(text)) return width(text)
     let total = 0
     for (const cluster of segment ? segment(text) : defaultSegmenter().all(text)) {
-      let cells = cache.get(cluster)
-      if (cells === undefined) {
-        cells = width(cluster)
-        if (cache.size >= limit) cache.clear()
-        cache.set(cluster, cells)
-      }
-      total += cells
+      total += cellsOf(cluster)
     }
     return total
   }
-  return segment ? Object.assign(measure, { graphemes: segment }) : measure
+  if (segment) return Object.assign(measure, { graphemes: segment })
+  summands.set(measure, cellsOf)
+  return measure
 }
 
 /** The built-in width, cached. */
@@ -67,19 +85,113 @@ export function firstGrapheme(text: string, measure?: Measure): string {
   return segment ? (segment(text)[0] ?? '') : defaultSegmenter().first(text)
 }
 
-/** Cut `text` to at most `cells`, ending with `…` when cut. */
+/** How `measure` sums `text` over clusters, when it is known to. */
+function summandFor(text: string, measure: Measure): ((cluster: string) => number) | undefined {
+  // A segmentation added to a cached measure later is not the one it sums by.
+  if (measure.graphemes !== undefined || hasEscape(text)) return undefined
+  return summands.get(measure)
+}
+
+/**
+ * Cut `text` to at most `cells`, ending with `…` when cut. With a
+ * {@link cachedMeasure} the work is bounded by the text kept, not by the
+ * text's length; any other measure is asked for the whole width first.
+ */
 export function truncate(text: string, cells: number, measure: Measure = defaultMeasure): string {
-  if (measure(text) <= cells) return text
-  if (cells <= 0) return ''
+  // Text longer than `cells` in code units is too wide by its length, so its
+  // clusters' sum exceeding `cells` settles both ways a cached measure counts.
+  const cellsOf = text.length > cells ? summandFor(text, measure) : undefined
+  if (!cellsOf) {
+    if (measure(text) <= cells) return text
+    if (cells <= 0) return ''
+  }
   let out = ''
   let width = 0
-  for (const g of graphemes(text, measure)) {
-    const w = measure(g)
-    if (width + w > cells - 1) break
-    out += g
-    width += w
+  let total = 0
+  let cut = false
+  let tooWide = !cellsOf
+  const visit = (g: string) => {
+    if (!cut) {
+      const w = measure(g)
+      cut = width + w > cells - 1
+      if (!cut) {
+        out += g
+        width += w
+      }
+    }
+    if (cellsOf && !tooWide) {
+      total += cellsOf(g)
+      tooWide = total > cells
+    }
+    return cut && tooWide
   }
-  return `${out}…`
+  if (measure.graphemes) measure.graphemes(text).some(visit)
+  else defaultSegmenter().walk(text, visit)
+  if (!tooWide && measure(text) <= cells) return text
+  return cells <= 0 ? '' : `${out}…`
+}
+
+const collapse = (text: string) => text.replace(/\s+/g, ' ').trim()
+
+/** How much raw text {@link collapsedHead} reads first, per cell wanted, and how that grows. */
+const HEAD_GROWTH = 4
+
+/**
+ * `raw` with its whitespace collapsed and trimmed, or a head of that which any
+ * cut to at most `cells` cuts at the same place. A growing prefix of `raw` is
+ * collapsed until it holds such a head. The head ends at a cluster boundary
+ * with another cluster after it: a boundary (UAX #29) depends only on the text
+ * up to and including the next code point, so it is one in the whole text too.
+ */
+function collapsedHead(
+  raw: string,
+  cells: number,
+  measure: Measure,
+  cellsOf: ((cluster: string) => number) | undefined,
+): { text: string; cut: boolean } {
+  if (cellsOf) {
+    for (let end = HEAD_GROWTH * Math.max(1, cells); end < raw.length; end *= HEAD_GROWTH) {
+      // Never half a surrogate pair: the lone half is another code point.
+      if (/[\uD800-\uDBFF]/.test(raw.charAt(end - 1))) end++
+      const start = collapse(raw.slice(0, end))
+      let length = 0
+      let total = 0
+      let enough = false
+      defaultSegmenter().walk(start, (g) => {
+        enough = total > cells
+        if (enough) return true
+        length += g.length
+        // The lesser of what it adds to a whole text and what a cut counts for it.
+        total += Math.min(cellsOf(g), measure(g))
+        return false
+      })
+      if (enough) return { text: start.slice(0, length), cut: true }
+    }
+  }
+  return { text: collapse(raw), cut: false }
+}
+
+/**
+ * A header's label, and its label and detail joined by a space, each with
+ * whitespace collapsed — or, with a {@link cachedMeasure}, only as much of
+ * them as a cut to at most `cells` can show. The detail is read after the
+ * label, not on its own: one starting with a combining mark joins the space.
+ */
+export function headerText(
+  label: string,
+  detail: string | undefined,
+  cells: number,
+  measure: Measure,
+): { label: string; full: string } {
+  const cellsOf = detail && hasEscape(detail) ? undefined : summandFor(label, measure)
+  const head = collapsedHead(label, cells, measure, cellsOf)
+  if (head.cut || !detail) return { label: head.text, full: head.text }
+  if (!head.text) {
+    const rest = collapse(detail)
+    return { label: '', full: rest && ` ${rest}` }
+  }
+  const full = collapsedHead(`${head.text} ${detail}`, cells, measure, cellsOf)
+  return { label: head.text, full: full.text }
 }
 
 /** Split `text` into pieces of at most `cells` each, never inside a grapheme. */
