@@ -62,7 +62,7 @@ cell grid draws it is owned by [layout](./layout.md).
 ### Measurement and Segmentation
 
 - Every width MUST be measured in terminal cells by a **measure** (text → cells) the caller passes;
-  the layout never measures by string length.
+  the layout never measures by string length. A measure returns a non-negative number of cells.
 - Every cut, split and wrap MUST keep grapheme clusters whole, segmenting with the measure's own
   segmenter when it carries one, otherwise with the default segmenter.
 - The default segmenter MUST use the runtime's grapheme segmentation (`Intl.Segmenter`) when the
@@ -79,12 +79,23 @@ cell grid draws it is owned by [layout](./layout.md).
   its caller declares that it measures printable ASCII as one cell per character; for any other
   width, ASCII goes through the width like all other text. Text containing an ESC or CSI character
   goes to the width whole, since stripping a sequence spans clusters.
+- With a caching measure over the default segmenter, truncating text without an ESC or CSI character
+  MUST segment and measure only as much of it as proves it too wide and fixes the cut, so the cost
+  is bounded by the cells kept, not by the text's length; the result is the same as cutting after
+  measuring the whole text. Any other measure is asked for the whole width.
 
 #### Scenario: An injected width is honoured for ASCII
 
 - **GIVEN** a width that counts every character as two cells, with no ASCII declaration
 - **WHEN** a caching measure over it measures `abc`
 - **THEN** the result is 6.
+
+#### Scenario: A long title costs no more than its cut
+
+- **GIVEN** a caching measure, a text of 100 words and the same words repeated 100 times
+- **WHEN** both are truncated to 20 cells
+- **THEN** the results are equal, and as many clusters are segmented and measured for one as for the
+  other.
 
 #### Scenario: Fallback agrees with the runtime
 
@@ -172,3 +183,4 @@ cell grid draws it is owned by [layout](./layout.md).
 |------|--------|----------|
 | 2026-12-13 | Initial spec created (planned): line layer extracted from the ink-renderer spec; injectable segmentation, dependency-free default width, no runtime globals at load; scroll model and open-state store shared by renderers | [0050-chat-lines](../../changes/0050-chat-lines.md) |
 | 2026-12-13 | Implemented in `packages/lines`, published as `@fx-/chat-lines` in lockstep with the next release; the line layer leaves `@fx-/chat-ink` | [0050-chat-lines](../../changes/0050-chat-lines.md) |
+| 2026-12-29 | Truncation cost is bounded by the cells kept; a measure is non-negative; cleaning is remembered per block object | [0052-bounded-live-layout](../../changes/0052-bounded-live-layout.md) |

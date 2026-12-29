@@ -413,3 +413,10 @@ changes:
     spec: tx-renderer
     status: complete
     depends_on: ["0047", "0050"]
+  - id: "0052"
+    name: bounded-live-layout
+    path: changes/0052-bounded-live-layout.md
+    description: "Live layout cost no longer grows with the length of tool titles and finished blocks: cuts stop once the text is proven too wide, header rows read a bounded head, control stripping runs once per layout and is remembered per block object"
+    spec: chat-lines
+    status: complete
+    depends_on: ["0050"]
